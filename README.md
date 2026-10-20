@@ -8,11 +8,24 @@
 
 ## Документы
 
+Управление проектом:
+
 - [Карточка проекта](docs/card.md)
 - [Устав проекта](docs/charter.md)
+- [MoSCoW — приоритеты требований](docs/analysis/MoSCoW.md)
+- [Метрики успеха](docs/analysis/success-metrics.md)
+
+Аналитика:
+
 - [Анализ аналогов](docs/analysis/market.md)
 - [Инсайты и требования](docs/analysis/requirements.md)
 - [Vision, целевая аудитория и границы системы](docs/analysis/vision.md)
+
+Архитектура и данные:
+
+- [Акторы и use case](docs/architecture/use-cases.md)
+- [C4 Context Diagram](docs/architecture/c4-context.png)
+- [Трассируемость требований](docs/architecture/traceability.md)
 - [Список сущностей](docs/data/entities.md)
 
 ## Команда
