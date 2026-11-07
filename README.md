@@ -14,6 +14,7 @@
 - [Устав проекта](docs/charter.md)
 - [MoSCoW — приоритеты требований](docs/analysis/MoSCoW.md)
 - [Метрики успеха](docs/analysis/success-metrics.md)
+- [Реестр запросов на изменения](docs/management/changes.md)
 
 Аналитика:
 
