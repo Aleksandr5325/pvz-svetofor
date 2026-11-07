@@ -15,6 +15,7 @@
 - [MoSCoW — приоритеты требований](docs/analysis/MoSCoW.md)
 - [Метрики успеха](docs/analysis/success-metrics.md)
 - [Реестр запросов на изменения](docs/management/changes.md)
+- [Задачи и компоненты бэкенда](docs/management/backend-tasks.md)
 
 Аналитика:
 
