@@ -1,0 +1,70 @@
+// Package main содержит точку входа бэкенда «ПВЗ-Светофор».
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"go.uber.org/zap"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/httpserver"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
+)
+
+// main запускает приложение и завершает процесс с кодом 1 при ошибке.
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+// run читает конфигурацию, подключает PostgreSQL и запускает HTTP-сервер.
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	logCfg, err := logger.NewConfig()
+	if err != nil {
+		return err
+	}
+
+	log, err := logger.New(logCfg)
+	if err != nil {
+		return fmt.Errorf("init logger: %w", err)
+	}
+	defer func() { _ = log.Sync() }()
+
+	cfg, err := postgres.NewConfig()
+	if err != nil {
+		return err
+	}
+
+	httpCfg, err := httpserver.NewConfig()
+	if err != nil {
+		return err
+	}
+
+	pool, err := postgres.NewPool(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	log.Info("connected to postgres",
+		zap.String("host", cfg.Host),
+		zap.String("database", cfg.Database),
+	)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
+
+	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
+	return httpserver.Run(ctx, httpCfg, mux)
+}
