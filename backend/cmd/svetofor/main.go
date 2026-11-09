@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"time"
+	"os/signal"
+	"syscall"
 
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/httpserver"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 )
@@ -22,12 +24,14 @@ func main() {
 
 // run читает конфигурацию, подключает PostgreSQL и запускает HTTP-сервер.
 func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	cfg, err := postgres.NewConfig()
 	if err != nil {
 		return err
 	}
 
-	pool, err := postgres.NewPool(context.Background(), cfg)
+	pool, err := postgres.NewPool(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -36,12 +40,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
-	server := &http.Server{
-		Addr:              "127.0.0.1:8081",
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-
-	fmt.Println("HTTP-сервер слушает 127.0.0.1:8081")
-	return server.ListenAndServe()
+	const addr = "127.0.0.1:8081"
+	fmt.Println("Запуск HTTP-сервера на", addr)
+	return httpserver.Run(ctx, addr, mux)
 }
