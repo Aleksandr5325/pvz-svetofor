@@ -31,6 +31,11 @@ func run() error {
 		return err
 	}
 
+	httpCfg, err := httpserver.NewConfig()
+	if err != nil {
+		return err
+	}
+
 	pool, err := postgres.NewPool(ctx, cfg)
 	if err != nil {
 		return err
@@ -40,7 +45,6 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
-	const addr = "127.0.0.1:8081"
-	fmt.Println("Запуск HTTP-сервера на", addr)
-	return httpserver.Run(ctx, addr, mux)
+	fmt.Println("Запуск HTTP-сервера на", httpCfg.Addr)
+	return httpserver.Run(ctx, httpCfg, mux)
 }

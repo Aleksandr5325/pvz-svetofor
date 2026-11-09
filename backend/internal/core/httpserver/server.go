@@ -10,9 +10,9 @@ import (
 )
 
 // Run обслуживает HTTP-запросы до отмены контекста или ошибки сервера.
-func Run(ctx context.Context, addr string, handler http.Handler) error {
+func Run(ctx context.Context, cfg Config, handler http.Handler) error {
 	server := &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Addr,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
@@ -28,11 +28,11 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
-		return fmt.Errorf("listen on %s: %w", addr, err)
+		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	case <-ctx.Done():
 	}
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
