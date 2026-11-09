@@ -9,7 +9,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"go.uber.org/zap"
+
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/httpserver"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 )
@@ -26,6 +29,18 @@ func main() {
 func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	logCfg, err := logger.NewConfig()
+	if err != nil {
+		return err
+	}
+
+	log, err := logger.New(logCfg)
+	if err != nil {
+		return fmt.Errorf("init logger: %w", err)
+	}
+	defer func() { _ = log.Sync() }()
+
 	cfg, err := postgres.NewConfig()
 	if err != nil {
 		return err
@@ -42,9 +57,14 @@ func run() error {
 	}
 	defer pool.Close()
 
+	log.Info("connected to postgres",
+		zap.String("host", cfg.Host),
+		zap.String("database", cfg.Database),
+	)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
-	fmt.Println("Запуск HTTP-сервера на", httpCfg.Addr)
+	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
 	return httpserver.Run(ctx, httpCfg, mux)
 }
