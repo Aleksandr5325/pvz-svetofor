@@ -67,5 +67,7 @@ func run() error {
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
-	return httpserver.Run(ctx, httpCfg, middleware.RequestID(log, mux))
+
+	handler := middleware.RequestID(log, middleware.AccessLog(mux))
+	return httpserver.Run(ctx, httpCfg, handler)
 }
