@@ -68,6 +68,6 @@ func run() error {
 
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
 
-	handler := middleware.RequestID(log, middleware.AccessLog(mux))
+	handler := middleware.RequestID(log, middleware.AccessLog(middleware.Recover(mux)))
 	return httpserver.Run(ctx, httpCfg, handler, log)
 }
