@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 // Run обслуживает HTTP-запросы до отмены контекста или ошибки сервера.
-func Run(ctx context.Context, cfg Config, handler http.Handler) error {
+func Run(ctx context.Context, cfg Config, handler http.Handler, log *zap.Logger) error {
 	server := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           handler,
@@ -30,6 +32,7 @@ func Run(ctx context.Context, cfg Config, handler http.Handler) error {
 		}
 		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
 	case <-ctx.Done():
+		log.Info("shutting down HTTP server", zap.Duration("timeout", cfg.ShutdownTimeout))
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
@@ -38,5 +41,7 @@ func Run(ctx context.Context, cfg Config, handler http.Handler) error {
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("shutdown HTTP server: %w", err)
 	}
+
+	log.Info("HTTP server stopped")
 	return nil
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/httpserver"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/middleware"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 )
@@ -66,5 +67,7 @@ func run() error {
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
-	return httpserver.Run(ctx, httpCfg, mux)
+
+	handler := middleware.RequestID(log, middleware.AccessLog(middleware.Recover(mux)))
+	return httpserver.Run(ctx, httpCfg, handler, log)
 }
