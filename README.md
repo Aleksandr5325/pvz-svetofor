@@ -16,6 +16,9 @@
 - [Метрики успеха](docs/analysis/success-metrics.md)
 - [Реестр запросов на изменения](docs/management/changes.md)
 - [Задачи и компоненты бэкенда](docs/management/backend-tasks.md)
+- [Пакеты работ и задачи команды](docs/management/team-work.md)
+- [Порядок работ, итерации и загрузка](docs/management/iteration-plan.md)
+- [Журнал встреч и поручений](docs/management/meetings.md)
 
 Аналитика:
 
