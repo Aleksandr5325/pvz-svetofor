@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="630" viewBox="0 0 1280 630" role="img" aria-labelledby="title desc">
+<title id="title">C4 Component · Конфигурация 1С</title><desc id="desc">1С сама запрашивает операции и строит отчёт. Результат сверяют с Go и эталоном.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#475569"/></marker></defs>
+<rect width="1280" height="630" fill="#fff"/>
+<g font-family="Arial, sans-serif">
+<text x="40" y="52" font-size="31" fill="#14243a" text-anchor="start" font-weight="700">C4 Component · Конфигурация 1С</text>
+<text x="40" y="81" font-size="17" fill="#334155" text-anchor="start" font-weight="400">Уровень 3 · Проектная архитектура</text>
+<rect x="40" y="105" width="890" height="440" rx="16" fill="#f3f8ff" stroke="#6b8bb6" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="60" y="136" font-size="16" fill="#28466c" text-anchor="start" font-weight="700">Конфигурация «Загрузка ПВЗ» · 1С:Предприятие</text>
+<rect x="65" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="172.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Форма импорта CSV</text>
+<text x="172.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="172.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Выбор файла и запуск</text>
+<text x="172.5" y="255" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">ручной загрузки</text>
+<rect x="360" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="467.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Загрузчики</text>
+<text x="467.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="467.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Справочники и операции,</text>
+<text x="467.5" y="255" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">валидация и защита от дублей</text>
+<rect x="675" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="782.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Обмен по API</text>
+<text x="782.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="782.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">API-ключ, курсор,</text>
+<text x="782.5" y="255" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">загрузка порциями</text>
+<rect x="65" y="359" width="215" height="106" rx="11" fill="#165594"/>
+<text x="172.5" y="386" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Отчёт на СКД</text>
+<text x="172.5" y="408" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="172.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Фильтры, сводка,</text>
+<text x="172.5" y="449" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">тепловая карта, CSV</text>
+<rect x="360" y="359" width="215" height="106" rx="11" fill="#165594"/>
+<text x="467.5" y="386" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Расчёт загрузки</text>
+<text x="467.5" y="408" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="467.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Рабочие часы, K1 и K2,</text>
+<text x="467.5" y="449" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">историческая мощность</text>
+<rect x="675" y="359" width="215" height="106" rx="11" fill="#165594"/>
+<text x="782.5" y="386" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Хранилище 1С</text>
+<text x="782.5" y="408" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Регистры / справочники]</text>
+<text x="782.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Операции, графики,</text>
+<text x="782.5" y="449" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">мощность и журнал</text>
+<rect x="1010" y="165" width="230" height="106" rx="11" fill="#edf0f4"/>
+<text x="1125.0" y="192" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">Go API</text>
+<text x="1125.0" y="214" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Внешняя система для 1С]</text>
+<text x="1125.0" y="237" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">Исходные данные</text>
+<text x="1125.0" y="255" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">для загрузки</text>
+<path d="M280 213H360" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="320" y="201" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Строки</text>
+<path d="M675 213H575" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="625" y="201" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Данные</text>
+<path d="M890 213H1010" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="950" y="201" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Запросы API</text>
+<path d="M575 252H631V329H782V359" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="690" y="317" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Запись и журнал</text>
+<path d="M575 413H675" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="625" y="401" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Читает</text>
+<path d="M280 413H360" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="320" y="401" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Расчёт</text>
+<text x="40" y="586" font-size="15" fill="#334155" text-anchor="start" font-weight="400">1С сама запрашивает операции и строит отчёт. Результат сверяют с Go и эталоном.</text>
+</g></svg>

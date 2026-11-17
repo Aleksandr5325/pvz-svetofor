@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="630" viewBox="0 0 1280 630" role="img" aria-labelledby="title desc">
+<title id="title">C4 Component · Веб-приложение</title><desc id="desc">Основные экраны и админка находятся в одном веб-приложении и используют общий клиент API.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#475569"/></marker></defs>
+<rect width="1280" height="630" fill="#fff"/>
+<g font-family="Arial, sans-serif">
+<text x="40" y="52" font-size="31" fill="#14243a" text-anchor="start" font-weight="700">C4 Component · Веб-приложение</text>
+<text x="40" y="81" font-size="17" fill="#334155" text-anchor="start" font-weight="400">Уровень 3 · Проектная архитектура</text>
+<rect x="40" y="105" width="890" height="440" rx="16" fill="#f3f8ff" stroke="#6b8bb6" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="60" y="136" font-size="16" fill="#28466c" text-anchor="start" font-weight="700">Контейнер «Веб-приложение» · React / TypeScript</text>
+<rect x="65" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="172.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Оболочка и навигация</text>
+<text x="172.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · App / useView]</text>
+<text x="172.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Открывает нужный раздел</text>
+<rect x="360" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="467.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Экраны ПВЗ и отчётов</text>
+<text x="467.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · PvzPage и экраны]</text>
+<text x="467.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Список, фильтры, оператор,</text>
+<text x="467.5" y="255" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">тепловая карта и отчёт</text>
+<rect x="675" y="165" width="215" height="106" rx="11" fill="#165594"/>
+<text x="782.5" y="192" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Слой данных</text>
+<text x="782.5" y="214" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · usePvz / pvzService]</text>
+<text x="782.5" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Заглушки или HTTP,</text>
+<text x="782.5" y="255" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">ошибка и повтор запроса</text>
+<rect x="360" y="359" width="215" height="106" rx="11" fill="#165594"/>
+<text x="467.5" y="386" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Админка</text>
+<text x="467.5" y="408" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · раздел /admin]</text>
+<text x="467.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Регионы, ПВЗ, графики,</text>
+<text x="467.5" y="449" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">история мощности</text>
+<rect x="675" y="359" width="215" height="106" rx="11" fill="#165594"/>
+<text x="782.5" y="386" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Карта ПВЗ</text>
+<text x="782.5" y="408" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · MapView · Should]</text>
+<text x="782.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Метки и зоны обслуживания</text>
+<rect x="1010" y="165" width="230" height="106" rx="11" fill="#edf0f4"/>
+<text x="1125.0" y="192" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">Go API</text>
+<text x="1125.0" y="214" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Соседний контейнер]</text>
+<text x="1125.0" y="237" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">Данные и проверки прав</text>
+<rect x="1010" y="359" width="230" height="106" rx="11" fill="#edf0f4"/>
+<text x="1125.0" y="386" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">Яндекс Карты</text>
+<text x="1125.0" y="408" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Внешняя система · Should]</text>
+<text x="1125.0" y="431" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">Картографическая подложка</text>
+<path d="M280 208H360" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M170 271V412H360" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="264" y="398" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Раздел /admin</text>
+<path d="M575 213H675" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="625" y="201" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">Данные</text>
+<path d="M575 412H620V249H675" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M515 271V312H782V359" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="680" y="301" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">ПВЗ и выбранная точка</text>
+<path d="M890 213H1010" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="950" y="201" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">HTTP API</text>
+<path d="M890 412H1010" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="950" y="399" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">JS API</text>
+<text x="40" y="586" font-size="15" fill="#334155" text-anchor="start" font-weight="400">Основные экраны и админка находятся в одном веб-приложении и используют общий клиент API.</text>
+</g></svg>
