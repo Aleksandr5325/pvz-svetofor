@@ -30,6 +30,8 @@
 
 - [Акторы и use case](docs/architecture/use-cases.md)
 - [C4 Context Diagram](docs/architecture/c4-context.png)
+- [C4 Container Diagram](docs/architecture/c4-container.svg)
+- [C4 Component Diagram — Go-бэкенд](docs/architecture/c4-component-backend.svg)
 - [Трассируемость требований](docs/architecture/traceability.md)
 - [Список сущностей](docs/data/entities.md)
 
