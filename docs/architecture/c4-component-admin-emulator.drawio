@@ -1,0 +1,126 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="C4 Component" id="C4CompAdminEmulatorPvz">
+    <mxGraphModel dx="1400" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#000000;" value="C4 Component Diagram - Админка и эмулятор терминалов «ПВЗ-Светофор»" vertex="1">
+          <mxGeometry height="30" width="900" x="40" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="b_web" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#444444;strokeWidth=2;dashed=1;dashPattern=8 6;verticalAlign=bottom;align=left;spacingLeft=16;spacingBottom=10;fontColor=#444444;" value="&lt;div style=&quot;font-size:13px;font-weight:bold;text-align:left;&quot;&gt;Веб-приложение&lt;/div&gt;&lt;div style=&quot;font-size:11px;text-align:left;&quot;&gt;[Container: единый фронтенд-проект, на схеме только админка]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="530" width="1030" x="40" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="b_emu" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#444444;strokeWidth=2;dashed=1;dashPattern=8 6;verticalAlign=bottom;align=left;spacingLeft=16;spacingBottom=10;fontColor=#444444;" value="&lt;div style=&quot;font-size:13px;font-weight:bold;text-align:left;&quot;&gt;Эмулятор терминалов&lt;/div&gt;&lt;div style=&quot;font-size:11px;text-align:left;&quot;&gt;[Container: отдельная программа]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="460" width="1030" x="40" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="person" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#92C5F7;strokeColor=#6FA5DB;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Администратор&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Person]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Ведёт справочники ПВЗ, регионов и расписаний в админке.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="200" x="60" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="shell" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Оболочка админки&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component: раздел /admin]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Меню, проверка роли администратора, обработка ответов 401 и 403.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="60" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="screens" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Экраны справочников&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component: экраны]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Регионы, ПВЗ, расписания, мощность с историей. Проверка полей на форме.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="420" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="common" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Общие компоненты таблицы и формы&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Таблица и форма, на которых строятся все справочники.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="780" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="stubs" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Заглушки API&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Ответы по OpenAPI, пока сервер не готов.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="60" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="client" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Клиент API&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component: общий с Юрченко]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Запросы по OpenAPI, переключатель «заглушки или сервер».&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="420" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="config" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Командная строка и конфигурация&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Запуск, адрес сервера, ПВЗ с расписаниями и API-ключами, профиль.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="60" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="gen" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Генератор событий&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Формирует события с ПВЗ, типом, временем и ID. При повторе тот же ID.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="420" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="sender" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Отправитель&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Отправляет события с API-ключом, разбирает «принято», «повтор», «отклонено».&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="780" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="profiles" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Профили нагрузки&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Число операций по часам, доли типов in, out, return.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="60" y="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="journal" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#85BBF0;strokeColor=#78A8D8;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;Журнал запуска&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Component]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Сформировано, отправлено, принято, отклонено.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="200" x="780" y="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="api" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#8A8A8A;strokeWidth=2;fontColor=#000000;align=center;verticalAlign=middle;fontFamily=Open Sans,sans-serif;" value="&lt;div style=&quot;font-size:14px;font-weight:bold;line-height:1.07;&quot;&gt;HTTP API бэкенда&lt;/div&gt;&lt;div style=&quot;font-size:10.5px;margin-top:3px;line-height:1.07;&quot;&gt;[Container: Go-сервер]&lt;/div&gt;&lt;div style=&quot;font-size:11.5px;margin-top:5px;line-height:1.1;&quot;&gt;Принимает запросы админки, эмулятора и 1С. Контракт: docs/api/openapi.yaml.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="260" x="1200" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="person" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="shell" value="&lt;div style=&quot;text-align:left;&quot;&gt;Открывает раздел /admin&lt;br&gt;&lt;i&gt;[HTTPS / браузер]&lt;/i&gt;&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="95" y="-20" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="shell" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="screens" value="&lt;div style=&quot;text-align:left;&quot;&gt;Открывает экраны&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="screens" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="common" value="&lt;div style=&quot;text-align:left;&quot;&gt;Использует таблицу&lt;br&gt;и форму&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="shell" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="client" value="&lt;div style=&quot;text-align:left;&quot;&gt;Проверяет роль,&lt;br&gt;обрабатывает 401 и 403&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="60" y="-28" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="screens" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="client" value="&lt;div style=&quot;text-align:left;&quot;&gt;Получает и сохраняет&lt;br&gt;данные справочников&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="85" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="client" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="stubs" value="&lt;div style=&quot;text-align:left;&quot;&gt;Подставляет ответы&lt;br&gt;&lt;i&gt;[режим заглушек]&lt;/i&gt;&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-29" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="client" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="api" value="&lt;div style=&quot;text-align:left;&quot;&gt;Запросы по OpenAPI&lt;br&gt;&lt;i&gt;[HTTP/JSON, cookie сессии]&lt;/i&gt;&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-30" y="-32" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="sender" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="api" value="&lt;div style=&quot;text-align:left;&quot;&gt;Отправляет события&lt;br&gt;POST /api/v1/operations/events&lt;br&gt;&lt;i&gt;[HTTP/JSON, X-API-Key]&lt;/i&gt;&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-4" y="55" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="config" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="gen" value="&lt;div style=&quot;text-align:left;&quot;&gt;Запускает, передаёт&lt;br&gt;ПВЗ и расписания&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-24" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="gen" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="sender" value="&lt;div style=&quot;text-align:left;&quot;&gt;Передаёт события&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="config" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" target="sender" value="&lt;div style=&quot;text-align:left;&quot;&gt;Передаёт адрес сервера и API-ключи&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="160" y="845" /><mxPoint x="880" y="845" /></Array>
+            <mxPoint x="0" y="-16" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="gen" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="profiles" value="&lt;div style=&quot;text-align:left;&quot;&gt;Читает профиль&lt;br&gt;нагрузки&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="40" y="17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="gen" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="journal" value="&lt;div style=&quot;text-align:left;&quot;&gt;Сообщает, сколько&lt;br&gt;сформировано&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-50" y="38" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="sender" style="endArrow=block;endFill=1;html=1;rounded=0;strokeColor=#444444;strokeWidth=1.2;fontSize=12;fontColor=#444444;fontFamily=Open Sans,sans-serif;labelBackgroundColor=none;" target="journal" value="&lt;div style=&quot;text-align:left;&quot;&gt;Передаёт результаты:&lt;br&gt;принято, повтор, отклонено&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="92" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
