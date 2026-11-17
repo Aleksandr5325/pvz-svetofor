@@ -32,6 +32,8 @@
 - [C4 Context Diagram](docs/architecture/c4-context.png)
 - [C4 Container Diagram](docs/architecture/c4-container.svg)
 - [C4 Component Diagram — Go-бэкенд](docs/architecture/c4-component-backend.svg)
+- [C4 Container Diagram](docs/architecture/c4-container.svg)
+- [C4 Component Diagram — Go-бэкенд](docs/architecture/c4-component-backend.svg)
 - [C4 Component Diagram — веб-приложение](docs/architecture/c4-component-frontend.svg)
 - [C4 Component Diagram — эмулятор терминалов](docs/architecture/c4-component-emulator.svg)
 - [C4 Component Diagram — конфигурация 1С](docs/architecture/c4-component-1c.svg)
