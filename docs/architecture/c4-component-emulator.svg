@@ -28,7 +28,7 @@
 <text x="782.5" y="431" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Принято, повтор,</text>
 <text x="782.5" y="449" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">отклонено, ошибка связи</text>
 <rect x="1010" y="165" width="230" height="106" rx="11" fill="#edf0f4"/>
-<text x="1125.0" y="192" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">Go API</text>
+<text x="1125.0" y="192" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">API и обработчики</text>
 <text x="1125.0" y="214" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Внешняя система для клиента]</text>
 <text x="1125.0" y="237" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">Принимает и валидирует</text>
 <text x="1125.0" y="255" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">операции</text>
