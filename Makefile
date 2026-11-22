@@ -1,16 +1,20 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help env-up env-down run test
+.PHONY: help env-up env-down run test migrate-up
 
 help:
 	@printf '%s\n' \
 		'make env-up    запустить PostgreSQL и дождаться готовности' \
 		'make env-down  остановить PostgreSQL' \
 		'make run       запустить Go-сервер' \
-		'make test      запустить проверки Go'
+		'make test      запустить проверки Go' \
+		'make migrate-up применить миграции PostgreSQL'
 
 env-up:
 	docker compose up -d --wait postgres
+
+migrate-up:
+	docker compose run --rm migrate
 
 env-down:
 	docker compose stop postgres
