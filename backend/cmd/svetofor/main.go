@@ -16,6 +16,7 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/middleware"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
 )
 
 // main запускает приложение и завершает процесс с кодом 1 при ошибке.
@@ -65,6 +66,13 @@ func run() error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
+
+	operationsRepo := operations.NewRepository(pool)
+	operationsService := operations.NewService(operationsRepo)
+	mux.HandleFunc(
+		"POST /operations/events",
+		operations.IngestBatchHandler(operationsService, os.Getenv("TERMINAL_API_KEY")),
+	)
 
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
 
