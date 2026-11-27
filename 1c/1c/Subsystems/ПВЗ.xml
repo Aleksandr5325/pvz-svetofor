@@ -30,6 +30,7 @@
 				<xr:Item xsi:type="xr:MDObjectRef">Constant.ЧасПикаПо</xr:Item>
 				<xr:Item xsi:type="xr:MDObjectRef">Constant.ПорогПерегрузки</xr:Item>
 				<xr:Item xsi:type="xr:MDObjectRef">DataProcessor.ТестСверки</xr:Item>
+				<xr:Item xsi:type="xr:MDObjectRef">Report.ЗагрузкаПВЗ</xr:Item>
 			</Content>
 		</Properties>
 		<ChildObjects/>

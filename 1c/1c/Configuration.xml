@@ -33,7 +33,12 @@
 		</InternalInfo>
 		<Properties>
 			<Name>Конфигурация</Name>
-			<Synonym/>
+			<Synonym>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ПВЗ-Светофор</v8:content>
+				</v8:item>
+			</Synonym>
 			<Comment/>
 			<NamePrefix/>
 			<ConfigurationExtensionCompatibilityMode>Version8_5_1</ConfigurationExtensionCompatibilityMode>
@@ -261,7 +266,9 @@
 			<Language>Русский</Language>
 			<Subsystem>ПВЗ</Subsystem>
 			<CommonModule>ИмпортОпераций</CommonModule>
+			<CommonModule>ОбменОперациями</CommonModule>
 			<CommonModule>РасчетЗагрузки</CommonModule>
+			<ScheduledJob>ОбменОперациями</ScheduledJob>
 			<Constant>АдресСервера</Constant>
 			<Constant>КлючAPI</Constant>
 			<Constant>КурсорОбмена</Constant>
@@ -273,6 +280,7 @@
 			<Catalog>Регионы</Catalog>
 			<Enum>ТипыОпераций</Enum>
 			<Enum>ИсточникиОпераций</Enum>
+			<Report>ЗагрузкаПВЗ</Report>
 			<DataProcessor>ТестСверки</DataProcessor>
 			<InformationRegister>ОперацииПВЗ</InformationRegister>
 			<InformationRegister>МощностьПВЗ</InformationRegister>
