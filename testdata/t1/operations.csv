@@ -1,0 +1,5 @@
+op_id,pvz_id,ts,type,is_cancelled
+OP-001,PVZ-001,2026-07-01T18:05:00+03:00,in,false
+OP-002,PVZ-001,2026-07-01T18:12:00+03:00,out,false
+OP-003,PVZ-001,2026-07-01T19:10:00+03:00,out,true
+OP-004,PVZ-001,2026-07-01T20:20:00+03:00,return,false
