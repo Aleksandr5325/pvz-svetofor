@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 
 	"go.uber.org/zap"
@@ -15,6 +16,7 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/middleware"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
 )
@@ -53,6 +55,14 @@ func run() error {
 		return err
 	}
 
+	secureCookie := true
+	if value := os.Getenv("AUTH_COOKIE_SECURE"); value != "" {
+		secureCookie, err = strconv.ParseBool(value)
+		if err != nil {
+			return fmt.Errorf("parse AUTH_COOKIE_SECURE: %w", err)
+		}
+	}
+
 	pool, err := postgres.NewPool(ctx, cfg)
 	if err != nil {
 		return err
@@ -66,6 +76,13 @@ func run() error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
+
+	authRepo := auth.NewRepository(pool)
+	authService := auth.NewService(authRepo)
+
+	mux.HandleFunc("POST /auth/login", auth.LoginHandler(authService, secureCookie))
+	mux.HandleFunc("GET /auth/me", auth.CurrentUserHandler(authService))
+	mux.HandleFunc("POST /auth/logout", auth.LogoutHandler(authService, secureCookie))
 
 	operationsRepo := operations.NewRepository(pool)
 	operationsService := operations.NewService(operationsRepo)
