@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 )
 
 // TestReportHandlerRejectsInvalidDate проверяет отказ до вызова сервиса.
@@ -16,7 +18,7 @@ func TestReportHandlerRejectsInvalidDate(t *testing.T) {
 	)
 	response := httptest.NewRecorder()
 
-	ReportHandler(nil, time.UTC).ServeHTTP(response, request)
+	ReportHandler(nil, nil, time.UTC)(response, request, auth.User{})
 
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusBadRequest)

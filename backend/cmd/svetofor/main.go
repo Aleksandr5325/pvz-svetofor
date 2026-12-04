@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
 )
 
@@ -83,6 +85,18 @@ func run() error {
 	mux.HandleFunc("POST /auth/login", auth.LoginHandler(authService, secureCookie))
 	mux.HandleFunc("GET /auth/me", auth.CurrentUserHandler(authService))
 	mux.HandleFunc("POST /auth/logout", auth.LogoutHandler(authService, secureCookie))
+
+	moscow, err := time.LoadLocation("Europe/Moscow")
+	if err != nil {
+		return fmt.Errorf("load report timezone: %w", err)
+	}
+
+	loadRepository := load.NewRepository(pool)
+	loadService := load.NewService(loadRepository)
+	mux.HandleFunc(
+		"GET /reports/load",
+		auth.RequireUser(authService, load.ReportHandler(loadService, authService, moscow)),
+	)
 
 	operationsRepo := operations.NewRepository(pool)
 	operationsService := operations.NewService(operationsRepo)

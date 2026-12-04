@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 )
 
 // parseReportPeriod преобразует даты отчёта в интервал [from, to)
@@ -39,8 +41,10 @@ type hourResponse struct {
 }
 
 // ReportHandler формирует почасовой отчёт для одного ПВЗ.
-func ReportHandler(service *Service, location *time.Location) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func ReportHandler(
+	service *Service, authService *auth.Service, location *time.Location,
+) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		query := r.URL.Query()
 		pvzCode := query.Get("pvz_id")
 		if pvzCode == "" {
@@ -51,6 +55,16 @@ func ReportHandler(service *Service, location *time.Location) http.HandlerFunc {
 		from, to, err := parseReportPeriod(query.Get("from"), query.Get("to"), location)
 		if err != nil {
 			writeReportError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+			return
+		}
+
+		allowed, err := authService.CanViewPVZ(r.Context(), user, pvzCode)
+		if err != nil {
+			writeReportError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to check PVZ access")
+			return
+		}
+		if !allowed {
+			writeReportError(w, http.StatusForbidden, "FORBIDDEN", "access to this PVZ is denied")
 			return
 		}
 
