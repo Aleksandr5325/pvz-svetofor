@@ -6,6 +6,7 @@ export type Route =
   | { name: 'list' }
   | { name: 'map' }
   | { name: 'operator' }
+  | { name: 'admin'; api: boolean }
   | { name: 'dashboard' }
   | { name: 'report' }
   | { name: 'notifications' }
@@ -28,6 +29,8 @@ export function parseRoute(hash: string): Route {
       return { name: 'map' };
     case 'operator':
       return { name: 'operator' };
+    case 'admin':
+      return { name: 'admin', api: rest[0] === 'api' };
     case 'dashboard':
       return { name: 'dashboard' };
     case 'report':

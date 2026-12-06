@@ -6,6 +6,7 @@ import { navigate } from '../hooks/useRoute';
 import type { Role } from '../types';
 
 const roleLabels: Record<Role, string> = {
+  admin: 'Администратор',
   operator: 'Оператор',
   supervisor: 'Супервайзер',
   analyst: 'Аналитик',
@@ -28,6 +29,11 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
     setPending(true);
     try {
       const user = await login(email, password);
+      if (route.name === 'admin') return;
+      if (user.role === 'admin') {
+        navigate('#admin');
+        return;
+      }
       navigate(user.role === 'operator' ? '#operator' : '#dashboard');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось войти');
@@ -59,6 +65,7 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
     <div className="login-page">
       <section className="panel-inspector login-card" aria-label="Вход">
         <h1>Вход в систему {isRegister ? 'по приглашению' : ''}</h1>
+        {route.name === 'admin' && <p>Для доступа к справочникам войдите как администратор.</p>}
         {expired && (
           <div className="alert alert-ops-warning mb-3" role="alert">
             Сессия истекла. Войдите снова.
@@ -107,7 +114,7 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as Role)}
               >
-                {(Object.keys(roleLabels) as Role[]).map((r) => (
+                {(Object.keys(roleLabels) as Role[]).filter(r => r !== 'admin').map((r) => (
                   <option key={r} value={r}>
                     {roleLabels[r]}
                   </option>

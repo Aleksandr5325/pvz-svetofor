@@ -35,6 +35,7 @@ export function MapView({
           [new api.YMapDefaultSchemeLayer({}), new api.YMapDefaultFeaturesLayer({})],
         );
         items.forEach((p) => {
+          if (!p.coordinates) return;
           const color = statusColors[getStatus(p)];
           if (showZones)
             map!.addChild(

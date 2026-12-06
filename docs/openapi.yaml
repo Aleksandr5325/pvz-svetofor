@@ -266,6 +266,7 @@ paths:
       summary: Список регионов
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
         - ApiKeyAuth: []
       responses:
@@ -281,6 +282,7 @@ paths:
       summary: Создать регион
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
       requestBody:
         required: true
@@ -301,6 +303,7 @@ paths:
       summary: Список ПВЗ
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
         - ApiKeyAuth: []
       parameters:
@@ -321,6 +324,7 @@ paths:
       summary: Создать ПВЗ
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
       requestBody:
         required: true
@@ -341,6 +345,7 @@ paths:
       summary: Получить расписание ПВЗ
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
         - ApiKeyAuth: []
       parameters:
@@ -361,6 +366,7 @@ paths:
       summary: Обновить расписание ПВЗ
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
       parameters:
         - name: pvz_id
@@ -388,6 +394,7 @@ paths:
       summary: История пропускной способности ПВЗ
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
         - ApiKeyAuth: []
       parameters:
@@ -410,6 +417,7 @@ paths:
       summary: Добавить новое значение пропускной способности
       tags: [Directories]
       security:
+        - SessionAuth: []
         - BearerAuth: []
       parameters:
         - name: pvz_id
