@@ -22,8 +22,9 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 }
 
 // CountOperations считает неотменённые операции ПВЗ за интервал [from, to).
+// Пустой operationType означает, что учитываются все типы.
 func (r *Repository) CountOperations(
-	ctx context.Context, pvzCode string, from, to time.Time,
+	ctx context.Context, pvzCode string, from, to time.Time, operationType string,
 ) (int64, error) {
 	const query = `
 		SELECT count(*)
@@ -32,10 +33,11 @@ func (r *Repository) CountOperations(
 			AND occurred_at >= $2
 			AND occurred_at < $3
 			AND NOT is_cancelled
+			AND ($4::text = '' OR operation_type = $4)
 	`
 
 	var count int64
-	if err := r.pool.QueryRow(ctx, query, pvzCode, from, to).Scan(&count); err != nil {
+	if err := r.pool.QueryRow(ctx, query, pvzCode, from, to, operationType).Scan(&count); err != nil {
 		return 0, fmt.Errorf("count PVZ operations: %w", err)
 	}
 
@@ -68,7 +70,7 @@ func (r *Repository) CapacityAt(
 // WorkingHours возвращает начала рабочих часов ПВЗ за период [from, to).
 // Границы периода должны приходиться на начало часа по московскому времени.
 func (r *Repository) WorkingHours(
-	ctx context.Context, pvzCode string, from, to time.Time,
+	ctx context.Context, pvzCode string, from, to time.Time, regionCode string,
 ) ([]time.Time, error) {
 	const query = `
 		SELECT h.hour_start
@@ -85,6 +87,7 @@ func (r *Repository) WorkingHours(
 			ON s.pvz_code = p.code
 			AND s.day_of_week = EXTRACT(ISODOW FROM m.local_start)
 		WHERE p.opened_on <= m.local_start::date
+			AND ($4::text = '' OR p.region_code = $4)
 			AND (p.closed_on IS NULL OR m.local_start::date < p.closed_on)
 			AND NOT s.is_day_off
 			AND m.local_start < m.local_start::date+s.close_time
@@ -92,7 +95,7 @@ func (r *Repository) WorkingHours(
 		ORDER BY h.hour_start
 	`
 
-	rows, err := r.pool.Query(ctx, query, pvzCode, from, to)
+	rows, err := r.pool.Query(ctx, query, pvzCode, from, to, regionCode)
 	if err != nil {
 		return nil, fmt.Errorf("query PVZ working hours: %w", err)
 	}

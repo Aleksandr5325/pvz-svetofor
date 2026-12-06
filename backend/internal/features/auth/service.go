@@ -18,6 +18,9 @@ var ErrInvalidCredentials = errors.New("invalid email or password")
 // ErrInvalidSession означает, что действующая сессия не найдена.
 var ErrInvalidSession = errors.New("invalid or expired session")
 
+// ErrPVZAccessDenied означает, что сотруднику недоступны данные ПВЗ.
+var ErrPVZAccessDenied = errors.New("PVZ access denied")
+
 // Service проверяет учётные данные сотрудника.
 type Service struct {
 	repository *Repository
@@ -123,4 +126,37 @@ func (s *Service) CanViewPVZ(ctx context.Context, user User, pvzCode string) (bo
 	default:
 		return false, nil
 	}
+}
+
+// VisiblePVZCodes возвращает коды ПВЗ, доступных сотруднику в выбранном регионе.
+func (s *Service) VisiblePVZCodes(
+	ctx context.Context, user User, regionCode string,
+) ([]string, error) {
+	if !user.IsActive {
+		return nil, ErrPVZAccessDenied
+	}
+
+	var pvzCode string
+	switch user.Role {
+	case "operator":
+		if user.PVZCode == nil || *user.PVZCode == "" {
+			return nil, ErrPVZAccessDenied
+		}
+		pvzCode = *user.PVZCode
+	case "supervisor":
+		if user.RegionCode == nil || *user.RegionCode == "" {
+			return nil, ErrPVZAccessDenied
+		}
+		if regionCode != "" && regionCode != *user.RegionCode {
+			return nil, nil
+		}
+		regionCode = *user.RegionCode
+	case "analyst":
+		// Аналитик может выбрать любой регион.
+
+	default:
+		return nil, ErrPVZAccessDenied
+	}
+
+	return s.repository.listPVZCodes(ctx, pvzCode, regionCode)
 }

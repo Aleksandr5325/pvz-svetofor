@@ -1,6 +1,7 @@
 package load
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,17 +41,39 @@ type hourResponse struct {
 	Load     *float64 `json:"load"`
 }
 
-// ReportHandler формирует почасовой отчёт для одного ПВЗ.
+// reportResponse содержит почасовые строки и показатели отчёта.
+type reportResponse struct {
+	Rows []hourResponse `json:"rows"`
+	KPI  reportKPI      `json:"kpi"`
+}
+
+// reportPVZCodes выбирает пункты для отчёта с учётом прав сотрудника.
+func reportPVZCodes(
+	ctx context.Context, authService *auth.Service, user auth.User,
+	pvzCode, regionCode string,
+) ([]string, error) {
+	if pvzCode == "" {
+		return authService.VisiblePVZCodes(ctx, user, regionCode)
+	}
+
+	allowed, err := authService.CanViewPVZ(ctx, user, pvzCode)
+	if err != nil {
+		return nil, err
+	}
+	if !allowed {
+		return nil, auth.ErrPVZAccessDenied
+	}
+
+	return []string{pvzCode}, nil
+}
+
+// ReportHandler формирует почасовой отчёт для доступных пользователю ПВЗ.
 func ReportHandler(
 	service *Service, authService *auth.Service, location *time.Location,
 ) func(http.ResponseWriter, *http.Request, auth.User) {
 	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		query := r.URL.Query()
 		pvzCode := query.Get("pvz_id")
-		if pvzCode == "" {
-			writeReportError(w, http.StatusBadRequest, "VALIDATION_ERROR", "pvz_id is required")
-			return
-		}
 
 		from, to, err := parseReportPeriod(query.Get("from"), query.Get("to"), location)
 		if err != nil {
@@ -58,36 +81,64 @@ func ReportHandler(
 			return
 		}
 
-		allowed, err := authService.CanViewPVZ(r.Context(), user, pvzCode)
+		operationType := query.Get("type")
+		switch operationType {
+		case "", "in", "out", "return":
+		default:
+			writeReportError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid operation type")
+			return
+		}
+
+		format := query.Get("format")
+		if format != "" && format != "json" && format != "csv" {
+			writeReportError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid report format")
+			return
+		}
+
+		regionCode := query.Get("region_id")
+		pvzCodes, err := reportPVZCodes(r.Context(), authService, user, pvzCode, regionCode)
+		if errors.Is(err, auth.ErrPVZAccessDenied) {
+			writeReportError(w, http.StatusForbidden, "FORBIDDEN", "access to this PVZ is denied")
+			return
+		}
 		if err != nil {
 			writeReportError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to check PVZ access")
 			return
 		}
-		if !allowed {
-			writeReportError(w, http.StatusForbidden, "FORBIDDEN", "access to this PVZ is denied")
+
+		rows := make([]hourResponse, 0)
+		var allHours []HourLoad
+
+		for _, code := range pvzCodes {
+			hours, err := service.CalculatePeriod(r.Context(), code, from, to, operationType, regionCode)
+			if err != nil {
+				writeReportError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to calculate load")
+				return
+			}
+
+			allHours = append(allHours, hours...)
+			for _, hour := range hours {
+				local := hour.HourStart.In(location)
+				rows = append(rows, hourResponse{
+					PVZID:    code,
+					Date:     local.Format(time.DateOnly),
+					Hour:     local.Hour(),
+					Ops:      hour.Operations,
+					Capacity: hour.OpsPerHour,
+					Load:     hour.LoadPercent,
+				})
+			}
+		}
+
+		if format == "csv" {
+			writeReportCSV(w, rows)
 			return
 		}
 
-		hours, err := service.CalculatePeriod(r.Context(), pvzCode, from, to)
-		if err != nil {
-			writeReportError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to calculate load")
-			return
-		}
-
-		rows := make([]hourResponse, 0, len(hours))
-		for _, hour := range hours {
-			local := hour.HourStart.In(location)
-			rows = append(rows, hourResponse{
-				PVZID:    pvzCode,
-				Date:     local.Format(time.DateOnly),
-				Hour:     local.Hour(),
-				Ops:      hour.Operations,
-				Capacity: hour.OpsPerHour,
-				Load:     hour.LoadPercent,
-			})
-		}
-
-		writeReportJSON(w, http.StatusOK, map[string][]hourResponse{"rows": rows})
+		writeReportJSON(w, http.StatusOK, reportResponse{
+			Rows: rows,
+			KPI:  calculateKPI(allHours, location),
+		})
 	}
 }
 
