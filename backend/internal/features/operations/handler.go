@@ -3,9 +3,13 @@ package operations
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"io"
+	"mime"
 	"net/http"
 	"time"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 )
 
 // batchRequest описывает JSON-пакет от терминала.
@@ -89,6 +93,54 @@ func IngestBatchHandler(service *Service, apiKey string) http.HandlerFunc {
 		}
 
 		writeJSON(w, http.StatusOK, map[string][]eventResponse{"results": response})
+	}
+}
+
+// manualRequest описывает данные операции с экрана оператора.
+type manualRequest struct {
+	OperationID string `json:"op_id"`
+	Type        string `json:"type"`
+}
+
+// IngestManualHandler принимает одну операцию от вошедшего сотрудника.
+func IngestManualHandler(service *Service) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "expected application/json")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+
+		var request *manualRequest
+		if err := decoder.Decode(&request); err != nil || request == nil {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid JSON body")
+			return
+		}
+		if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "expected a single JSON object")
+			return
+		}
+
+		result, err := service.IngestManual(r.Context(), user, request.OperationID, request.Type)
+		if errors.Is(err, ErrManualOperationForbidden) {
+			writeError(w, http.StatusForbidden, "FORBIDDEN", "only operators can register operations")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to register operation")
+			return
+		}
+
+		response := eventResponse{OperationID: request.OperationID, Status: result.Status}
+		if result.Reason != "" {
+			response.Reason = &result.Reason
+		}
+
+		writeJSON(w, http.StatusOK, response)
 	}
 }
 

@@ -105,6 +105,10 @@ func run() error {
 		operations.IngestBatchHandler(operationsService, os.Getenv("TERMINAL_API_KEY")),
 	)
 
+	mux.HandleFunc(
+		"POST /operations/manual",
+		auth.RequireUser(authService, operations.IngestManualHandler(operationsService)),
+	)
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
 
 	handler := middleware.RequestID(log, middleware.AccessLog(middleware.Recover(mux)))
