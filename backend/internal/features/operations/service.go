@@ -2,8 +2,15 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"time"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 )
+
+// ErrManualOperationForbidden означает, что сотрудник не может вносить операции.
+var ErrManualOperationForbidden = errors.New("manual operation is forbidden")
 
 // IngestResult описывает результат приёма одной операции.
 type IngestResult struct {
@@ -84,4 +91,22 @@ func (s *Service) IngestBatch(ctx context.Context, events []Event) ([]IngestResu
 	}
 
 	return results, nil
+}
+
+// IngestManual регистрирует операцию в ПВЗ, закреплённом за оператором.
+func (s *Service) IngestManual(
+	ctx context.Context, user auth.User, operationID, operationType string,
+) (IngestResult, error) {
+	if !user.IsActive || user.Role != "operator" || user.PVZCode == nil || *user.PVZCode == "" {
+		return IngestResult{}, ErrManualOperationForbidden
+	}
+
+	return s.Ingest(ctx, Event{
+		ID:              operationID,
+		PVZCode:         *user.PVZCode,
+		OccurredAt:      time.Now(),
+		Type:            operationType,
+		Source:          "operator",
+		CreatedByUserID: &user.ID,
+	})
 }

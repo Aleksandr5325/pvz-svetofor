@@ -495,6 +495,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /operations/manual:
+    post:
+      summary: Зарегистрировать операцию вручную
+      description: ПВЗ и автор определяются по сессии оператора, время задаёт сервер.
+      servers:
+        - url: http://127.0.0.1:8081
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op_id, type]
+              additionalProperties: false
+              properties:
+                op_id:
+                  type: string
+                  description: ID операции. При повторе отправляется тот же ID.
+                  example: MANUAL-001
+                type: {type: string, enum: [in, out, return]}
+      responses:
+        '200':
+          description: Результат операции — accepted, duplicate или rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationIngestResult'
+        '400':
+          description: Некорректное тело запроса
+        '401':
+          description: Нет действующей сессии
+        '403':
+          description: Ручной ввод доступен только оператору
+        '415':
+          description: Ожидается application/json
+        '500':
+          description: Не удалось зарегистрировать операцию
 
   /sync/1c/operations:
     get:
