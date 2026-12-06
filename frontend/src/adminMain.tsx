@@ -1,18 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createRoot } from 'react-dom/client'
-import 'bootstrap/dist/css/bootstrap.min.css'
 import './style.css'
-import { loadDirectories, saveDirectories } from './directories'
+import { loadDirectories, nextPointCode, saveDirectories } from './directories'
 import type { Directories } from './directories'
 import { PointSettings } from './PointSettings'
-import { request, readDirectories } from './adminApi'
+import { request, readDirectories, changeSession } from './adminApi'
 
 function Field({ name, label, defaultValue }: { name: string; label: string; defaultValue?: string }) {
   return <label>{label}<input className="form-control" name={name} defaultValue={defaultValue} required pattern=".*\S.*"/></label>
 }
 
-function App({ initial, token }: { initial: Directories; token?: string }) {
+function App({ initial, server }: { initial: Directories; server?: boolean }) {
   const [data, setData] = useState(initial)
   const [tab, setTab] = useState<'regions' | 'points'>('points')
   const [selected, setSelected] = useState('')
@@ -23,7 +21,7 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
   async function save(next: Directories, success: string, send: () => Promise<void>) {
     setBusy(true)
     try {
-      if (token) await send()
+      if (server) await send()
       else saveDirectories(next)
       setData(next)
       setMessage(success)
@@ -49,6 +47,10 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
       return
     }
     if (tab === 'regions') {
+      if (server && !/^[a-z0-9_-]{2,50}$/.test(id)) {
+        setMessage('Код региона: от 2 до 50 символов — строчные латинские буквы, цифры, дефис или подчёркивание.')
+        return
+      }
       const timezone = value('timezone')
       try {
         new Intl.DateTimeFormat('ru', { timeZone: timezone })
@@ -58,13 +60,13 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
       }
       const regions = [...data.regions, { id, name, timezone }]
       if (await save({ ...data, regions }, 'Регион добавлен.', async () => {
-        regions[regions.length - 1] = await request(token!, '/regions', 'POST', { id, name, timezone })
+        regions[regions.length - 1] = await request('/regions', 'POST', { id, name, timezone })
       })) form.reset()
     } else {
       const item = { id, name, region_id: value('region'), address: value('address'), is_active: fields.has('active') }
       const points = [...data.points, item]
       if (await save({ ...data, points }, 'ПВЗ добавлен.', async () => {
-        points[points.length - 1] = await request(token!, '/pvz', 'POST', item)
+        points[points.length - 1] = await request('/pvz', 'POST', item)
       })) {
         form.reset()
         setSelected(id)
@@ -73,39 +75,40 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
   }
 
   const isRegion = tab === 'regions'
+  const suggestedCode = isRegion ? '' : nextPointCode(data.points)
   return <>
-    <header><div className="container py-3 d-flex align-items-center gap-3"><strong>ПВЗ Светофор</strong><span>Администрирование</span><a className="text-white ms-auto" href="./">К мониторингу</a></div></header>
-    <main className="container py-4">
+
       <h1>Справочники</h1>
-      <p className="text-secondary">{token ? 'Данные сервера' : <>Данные сохраняются в этом браузере. <a href="?api">Подключиться к API</a></>}</p>
+      <p className="page-sub">{server ? 'Данные сервера' : <>Данные сохраняются в этом браузере. <a href="#admin/api">Подключиться к API</a></>}</p>
       <fieldset disabled={busy}>
-      <nav className="nav nav-underline mb-4" aria-label="Справочники">
-        {(['points', 'regions'] as const).map(key => <button key={key} className={'nav-link ' + (key === tab ? 'active' : '')}
+      <nav className="nav nav-underline admin-tabs mb-3" aria-label="Справочники">
+        {(['points', 'regions'] as const).map(key => <button key={key} aria-pressed={key === tab} className={'nav-link ' + (key === tab ? 'active' : '')}
           onClick={() => { setTab(key); setMessage('') }}>{key === 'points' ? 'Пункты выдачи' : 'Регионы'}</button>)}
       </nav>
       <p role="status" className={message ? 'alert alert-light border' : 'm-0'}>{message}</p>
       <div className="row g-3">
-        <div className="col-lg-8"><section className="panel">
+        <div className="col-lg-8"><section className="panel-workspace admin-panel">
           <h2>{isRegion ? 'Регионы' : 'Пункты выдачи'}</h2>
           <div className="table-responsive"><table className="table align-middle"><thead><tr>
             <th>Код</th><th>Название</th><th>{isRegion ? 'Часовой пояс' : 'Регион'}</th>{!isRegion && <th>Статус</th>}
           </tr></thead><tbody>
-            {isRegion ? data.regions.map(region => <tr key={region.id}><td>{region.id}</td><td>{region.name}</td><td>{region.timezone}</td></tr>) :
-              data.points.map(item => <tr key={item.id} className={selected === item.id ? 'table-success' : ''}>
-                <td>{item.id}</td><td><button className="btn btn-link p-0" onClick={() => { setSelected(item.id); setMessage('') }}>{item.name}</button></td>
+            {isRegion ? data.regions.map(region => <tr key={region.id}><td className="pvz-code">{region.id}</td><td>{region.name}</td><td>{region.timezone}</td></tr>) :
+              data.points.map(item => <tr key={item.id} className={selected === item.id ? 'admin-selected' : ''}>
+                <td className="pvz-code">{item.id}</td><td><button className="btn btn-link p-0" onClick={() => { setSelected(item.id); setMessage('') }}>{item.name}</button></td>
                 <td>{data.regions.find(region => region.id === item.region_id)?.name}</td><td>{item.is_active ? 'Активен' : 'Закрыт'}</td>
               </tr>)}
           </tbody></table></div>
         </section></div>
-        <div className="col-lg-4"><form key={tab} onSubmit={create} className="panel">
+        <div className="col-lg-4"><form key={tab} onSubmit={create} className="panel-workspace admin-panel">
           <h2>{isRegion ? 'Новый регион' : 'Новый пункт'}</h2>
-          <Field name="id" label="Код"/><Field name="name" label="Название"/>
+          <Field key={tab + suggestedCode} name="id" label="Код" defaultValue={suggestedCode}/>
+          <Field name="name" label="Название"/>
           {isRegion ? <Field name="timezone" label="Часовой пояс" defaultValue="Europe/Moscow"/> : <>
             <label>Регион<select className="form-select" name="region" required>{data.regions.map(region => <option value={region.id} key={region.id}>{region.name}</option>)}</select></label>
             <Field name="address" label="Адрес"/>
             <label><input className="form-check-input me-2" type="checkbox" name="active" defaultChecked/>Активен</label>
           </>}
-          <button className="btn btn-success">{isRegion ? 'Добавить регион' : 'Добавить ПВЗ'}</button>
+          <button className="btn btn-primary">{isRegion ? 'Добавить регион' : 'Добавить ПВЗ'}</button>
         </form></div>
       </div>
       {!isRegion && point && <PointSettings key={point.id} point={point}
@@ -114,7 +117,7 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
         saveWeek={week => {
           const schedules = { ...data.schedules, [point.id]: week }
           return save({ ...data, schedules }, 'Расписание сохранено.', async () => {
-            const result = await request<{ rules: typeof week }>(token!, '/pvz/' + encodeURIComponent(point.id) + '/schedule', 'PUT', { pvz_id: point.id, rules: week })
+            const result = await request<{ rules: typeof week }>('/pvz/' + encodeURIComponent(point.id) + '/schedule', 'PUT', { pvz_id: point.id, rules: week })
             schedules[point.id] = result.rules
           })
         }}
@@ -126,42 +129,80 @@ function App({ initial, token }: { initial: Directories; token?: string }) {
           const capacity = [...data.capacity, record]
           return save({ ...data, capacity }, 'Мощность добавлена.', async () => {
             const { effective_from, ops_per_hour } = record
-            capacity[capacity.length - 1] = await request(token!, '/pvz/' + encodeURIComponent(point.id) + '/capacity', 'POST', { effective_from, ops_per_hour })
+            capacity[capacity.length - 1] = await request('/pvz/' + encodeURIComponent(point.id) + '/capacity', 'POST', { effective_from, ops_per_hour })
           })
         }}/>
       }
       </fieldset>
-    </main>
+
   </>
 }
 
 function Connect() {
-  const [session, setSession] = useState<{ token: string; initial: Directories }>()
+  const [data, setData] = useState<Directories>()
+  const [checking, setChecking] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  if (session) return <App {...session}/>
-  return <main className="container py-4"><h1>Подключение к API</h1>
+  useEffect(() => {
+    let active = true
+    readDirectories().then(value => {
+      if (active) {
+        sessionStorage.setItem('pvz.admin.source', 'api')
+        setData(value)
+      }
+    }).catch(error => {
+      if (active && !String(error.message).startsWith('Нет активной серверной сессии')) setMessage(error.message)
+    }).finally(() => { if (active) setChecking(false) })
+    return () => { active = false }
+  }, [])
+  if (checking) return <p role="status">Загружаем справочники…</p>
+  if (data) return <>
+    <button className="btn btn-outline-secondary mb-2" onClick={async () => {
+      try {
+        await changeSession('/auth/logout')
+        sessionStorage.removeItem('pvz.admin.source')
+        setData(undefined)
+        location.hash = 'admin'
+        setMessage('Сеанс завершён.')
+      } catch {
+        setMessage('Не удалось завершить сеанс.')
+      }
+    }}>Выйти из серверной админки</button>
+    <p role="status">{message}</p>
+    <App initial={data} server/>
+  </>
+  return <div className="login-page"><section className="panel-workspace admin-panel login-card"><h1>Подключение к API</h1>
     <form onSubmit={async event => {
       event.preventDefault()
-      const token = String(new FormData(event.currentTarget).get('token')).trim()
+      const fields = new FormData(event.currentTarget)
       setBusy(true)
+      setMessage('Проверяем почту и пароль…')
       try {
-        setSession({ token, initial: await readDirectories(token) })
+        await changeSession('/auth/login', { email: fields.get('email'), password: fields.get('password') })
+        setMessage('Вход выполнен. Загружаем справочники…')
+        setData(await readDirectories())
+        sessionStorage.setItem('pvz.admin.source', 'api')
+        setMessage('')
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Ошибка подключения.')
       } finally {
         setBusy(false)
       }
     }}>
-      <label>Токен доступа<input type="password" autoComplete="off" className="form-control" name="token" required/></label>
-      <button disabled={busy} className="btn btn-success">Подключиться</button>
+      <label>Эл. почта<input type="email" autoComplete="username" className="form-control" name="email" required/></label>
+      <label>Пароль<input type="password" autoComplete="current-password" className="form-control" name="password" required/></label>
+      <button disabled={busy} className="btn btn-primary">{busy ? 'Подключаемся…' : 'Подключиться'}</button>
       <p role="status">{message}</p>
-    </form></main>
+    </form></section></div>
 }
 
-const root = createRoot(document.getElementById('root')!)
-try {
-  root.render(new URLSearchParams(location.search).has('api') ? <Connect/> : <App initial={loadDirectories()}/>)
-} catch {
-  root.render(<p role="alert">Не удалось прочитать справочники из хранилища браузера.</p>)
+function LocalDirectories() {
+  const [initial] = useState(() => {
+    try { return loadDirectories() } catch { return null }
+  })
+  return initial ? <App initial={initial}/> : <p role="alert">Не удалось прочитать справочники из хранилища браузера.</p>
+}
+
+export function AdminPage({ api }: { api: boolean }) {
+  return api || sessionStorage.getItem('pvz.admin.source') === 'api' ? <Connect/> : <LocalDirectories/>
 }

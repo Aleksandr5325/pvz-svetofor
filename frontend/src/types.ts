@@ -3,7 +3,7 @@ export interface Pvz {
   name: string;
   address: string;
   region: string;
-  coordinates: [number, number]; // Долгота, широта — порядок Яндекс Карт.
+  coordinates: [number, number] | null; // Долгота, широта — порядок Яндекс Карт.
   operations: number | null;
   capacity: number | null;
   isOpen: boolean;
@@ -17,7 +17,7 @@ export interface PvzFiltersState {
   sort: 'id' | 'load';
 }
 
-export type Role = 'operator' | 'supervisor' | 'analyst';
+export type Role = 'operator' | 'supervisor' | 'analyst' | 'admin';
 export interface User {
   id: string;
   email: string;

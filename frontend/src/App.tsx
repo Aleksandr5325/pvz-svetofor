@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { AdminPage } from './adminMain';
 import { AppHeader } from './components/AppHeader';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useRoute } from './hooks/useRoute';
@@ -22,7 +22,7 @@ export default function App() {
 function Shell() {
   const route = useRoute();
   const { user, sessionExpired, logout } = useAuth();
-  const pvz = useMemo(() => (user ? getPvzByRole(user) : []), [user]);
+  const pvz = user ? getPvzByRole(user) : [];
 
   // Оболочка для публичных/защищённых маршрутов.
   if (sessionExpired) {
@@ -52,13 +52,21 @@ function Shell() {
       <AppHeader user={user} route={route} onLogout={logout} />
       <main className="container-xl py-3 py-md-4">
         <div key={route.name} className="page-enter">
-          {route.name === 'list' || route.name === 'map' ? (
+          {route.name === 'admin' ? (
+            user.role === 'admin' ? <AdminPage api={route.api} /> : (
+              <section className="panel-workspace p-3">
+                <h1>Доступ ограничен</h1>
+                <p>Справочники доступны только администратору.</p>
+                <a href="#list">К списку ПВЗ</a>
+              </section>
+            )
+          ) : route.name === 'list' || route.name === 'map' ? (
             <PvzPage view={route.name} itemsOverride={pvz} />
-          ) : route.name === 'operator' ? (
+          ) : route.name === 'operator' && user ? (
             <OperatorPage user={user} />
-          ) : route.name === 'dashboard' ? (
+          ) : route.name === 'dashboard' && user ? (
             <DashboardPage user={user} />
-          ) : route.name === 'report' ? (
+          ) : route.name === 'report' && user ? (
             <ReportPage user={user} />
           ) : route.name === 'notifications' ? (
             <NotificationsPage />

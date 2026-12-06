@@ -1,15 +1,11 @@
-body { background: #f5f7f5; color: #23322a; font-family: Inter, system-ui, sans-serif; }
-header { background: #183c30; color: white; }
-header strong { font-size: 1.15rem; }
-header span { color: #c4d9ce; }
-h1 { font-weight: 650; }
-h2 { font-size: 1.3rem; margin-bottom: 1rem; }
-h3 { font-size: 1.05rem; }
-.panel { background: white; padding: 1.25rem; border: 1px solid #d8e1da; border-radius: .75rem; }
-form label { display: block; margin-bottom: .85rem; }
-label .form-control, label .form-select { margin-top: .25rem; }
-.nav-link, .btn-link { color: #176745; }
+.admin-panel { padding: var(--sp-5); }
+.admin-panel h2, .admin-panel h3 { margin-bottom: var(--sp-3); }
+.admin-panel label { display: block; margin-bottom: var(--sp-3); }
+.admin-panel label .form-control, .admin-panel label .form-select { margin-top: var(--sp-1); }
+.admin-tabs .nav-link { color: var(--c-text-secondary); }
+.admin-tabs .nav-link.active { color: var(--c-accent); }
+.admin-selected { --bs-table-bg: var(--c-bg-activeRow); }
 @media (max-width: 575px) {
-  .panel { padding: .8rem; }
-  td .form-control { padding: .3rem; }
+  .admin-panel { padding: var(--sp-3); }
+  .admin-panel td .form-control { padding-inline: var(--sp-1); }
 }

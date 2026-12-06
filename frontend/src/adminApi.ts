@@ -1,26 +1,36 @@
 import type { Capacity, Directories, Point, Region, Rule } from './directories'
 
-export async function request<T>(token: string, path: string, method = 'GET', body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Authorization: 'Bearer ' + token }
+async function send(path: string, method: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const response = await fetch('/api/v1' + path, {
-    method, headers, body: JSON.stringify(body), redirect: 'error'
+  const response = await fetch(path.startsWith('/auth/') ? path : '/api/v1' + path, {
+    method, headers, credentials: 'same-origin', body: JSON.stringify(body), redirect: 'error'
   })
-  if (response.status === 401) throw new Error('Токен недействителен. Подключитесь с действующим токеном.')
+  if (response.status === 401) throw new Error(path === '/auth/login'
+    ? 'Сервер отклонил почту или пароль.'
+    : 'Нет активной серверной сессии. Для локального HTTP проверьте AUTH_COOKIE_SECURE=false и разрешите cookie в браузере.')
   if (response.status === 403) throw new Error('Сервер отклонил запрос: недостаточно прав.')
   if (!response.ok) throw new Error('Ошибка API: HTTP ' + response.status)
-  return response.json()
+  return response
 }
 
-export async function readDirectories(token: string): Promise<Directories> {
+export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  return (await send(path, method, body)).json()
+}
+
+export async function changeSession(path: '/auth/login' | '/auth/logout', body?: unknown) {
+  await send(path, 'POST', body)
+}
+
+export async function readDirectories(): Promise<Directories> {
   const [regions, points] = await Promise.all([
-    request<Region[]>(token, '/regions'), request<Point[]>(token, '/pvz')
+    request<Region[]>('/regions'), request<Point[]>('/pvz')
   ])
   const details = await Promise.all(points.map(async point => {
     const path = '/pvz/' + encodeURIComponent(point.id)
     const [schedule, capacity] = await Promise.all([
-      request<{ rules: Rule[] }>(token, path + '/schedule'),
-      request<Capacity[]>(token, path + '/capacity')
+      request<{ rules: Rule[] }>(path + '/schedule'),
+      request<Capacity[]>(path + '/capacity')
     ])
     return { id: point.id, rules: schedule.rules, capacity }
   }))

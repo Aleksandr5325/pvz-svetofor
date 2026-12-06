@@ -21,7 +21,7 @@ export function PointSettings({ point, schedule, history, saveWeek, addCapacity 
     setWeek(week.map(rule => rule.day_of_week === day ? { ...rule, ...change } : rule))
   }
 
-  return <section className="panel mt-4">
+  return <section className="panel-workspace admin-panel mt-3">
     <h2>{point.name}</h2>
     <p className="text-secondary">{point.address} · {point.id}</p>
     <div className="row g-4">
@@ -47,7 +47,7 @@ export function PointSettings({ point, schedule, history, saveWeek, addCapacity 
           </tr>
         })}</tbody></table>
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <button className="btn btn-success">Сохранить расписание</button>
+        <button className="btn btn-primary">Сохранить расписание</button>
       </form>
       <div className="col-lg-6">
         <h3>Пропускная способность</h3>
@@ -64,7 +64,7 @@ export function PointSettings({ point, schedule, history, saveWeek, addCapacity 
         }}>
           <label>Действует с (время браузера)<input className="form-control" type="datetime-local" name="date" required/></label>
           <label>Операций в час<input className="form-control" type="number" min="1" step="1" name="rate" required/></label>
-          <button className="btn btn-success">Добавить значение</button>
+          <button className="btn btn-primary">Добавить значение</button>
         </form>
         <h3 className="mt-4">История мощности</h3>
         {history.length === 0 ? <p>Записей пока нет.</p> :

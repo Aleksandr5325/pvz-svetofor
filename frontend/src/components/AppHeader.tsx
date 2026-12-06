@@ -32,6 +32,7 @@ function roleNav(user: User): NavItem[] {
 }
 
 const roleLabels: Record<User['role'], string> = {
+  admin: 'Администратор',
   operator: 'Оператор',
   supervisor: 'Супервайзер',
   analyst: 'Аналитик',
@@ -46,7 +47,9 @@ export function AppHeader({
   route: Route;
   onLogout?: () => void;
 }) {
-  const items = user ? roleNav(user) : [];
+  const items: NavItem[] = user ? roleNav(user) : [];
+  if (!user) items.push({ route: '#login', label: 'Вход', key: 'login' });
+  if (user?.role === 'admin') items.push({ route: '#admin', label: 'Админка', key: 'admin' });
   const activeKey =
     user?.role === 'operator' && route.name === 'operator' ? 'operator' : route.name;
   return (
@@ -64,8 +67,6 @@ export function AppHeader({
           </span>
           ПВЗ-Светофор
         </a>
-        <a href="?admin" className="nav-item">Админка</a>
-        {user && (
           <nav className="app-nav" aria-label="Основная навигация">
             {items.map((item) => (
               <a
@@ -77,8 +78,12 @@ export function AppHeader({
                 {item.label}
               </a>
             ))}
+            {user && user.role !== 'admin' && (
+              <span className="nav-item text-secondary" aria-disabled="true">
+                Админка
+              </span>
+            )}
           </nav>
-        )}
         {user && (
           <div className="app-header__user">
             <span>
