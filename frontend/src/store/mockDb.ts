@@ -11,21 +11,19 @@ export const datasetStart = '2026-07-01';
 export const workingHours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 const workingSet = new Set(workingHours);
 
-// Явный эталон T1: ПВЗ-001 на 2026-07-01. Час 10 → 80/40 = 200%,
-// час 11 → 0/40 = 0%, час 12 → 10/40 = 25%.
+// Явный эталон T1: ПВЗ-001 на 2026-07-01.
+// Час 18 → 2/1 = 200%, час 19 → 0/1 = 0%, час 20 → 1/4 = 25% (командный эталон
+// testdata/t1/expected_load.csv, колонки pvz_id,date,hour,ops,capacity,load).
 const t1Seed: Record<number, number> = {
-  10: 80,
-  11: 0,
-  12: 10,
-  13: 20,
-  14: 30,
-  15: 12,
-  16: 25,
-  17: 18,
-  18: 22,
-  19: 35,
-  20: 16,
-  21: 28,
+  18: 2,
+  19: 0,
+  20: 1,
+};
+// Мощность часа для эталонного дня (по часам), как в командном эталоне.
+const t1Capacity: Record<number, number> = {
+  18: 1,
+  19: 1,
+  20: 4,
 };
 
 // Дельта-счётчики поверх базового набора: операторские записи наращивают базу,
@@ -141,19 +139,23 @@ export interface CellModel {
 }
 /** Закрытый час и «нет данных» — разные состояния, а рабочий час с 0 операций даёт 0%. */
 export function getCell(pvzId: string, date: string, hour: number): CellModel {
-  const capacity = getCapacity(pvzId);
   const closed = isPvzClosed(pvzId) || !workingSet.has(hour);
   const missing = !closed && date < datasetStart; // раньше начала набора — нет данных
-  if (missing)
+  // В эталонный день ПВЗ-001 записаны только часы из t1Seed; остальные рабочие
+  // часы этого дня — «нет данных» (не закрыты), как в командном срезе T1.
+  const t1Day = pvzId === 'PVZ-001' && date === '2026-07-01';
+  const t1Unseeded = t1Day && t1Seed[hour] === undefined;
+  if (missing || t1Unseeded)
     return {
       date,
       hour,
       operations: 0,
-      capacity,
+      capacity: t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId),
       load: null,
       closed: false,
       hasData: false,
     };
+  const capacity = t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId);
   const operations = getOperations(pvzId, date, hour);
   if (closed)
     return {

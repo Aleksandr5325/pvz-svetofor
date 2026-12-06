@@ -44,41 +44,47 @@ test('отчёт: строки упорядочены по часу и числ�
 
 test('CSV: заголовок и содержимое совпадают с эталоном testdata/t1', async () => {
   const rows = await getReport({ ...baseQuery });
-  const csv = exportCsv(rows);
+  const csv = exportCsv(rows, 'PVZ-001');
   const reference = fs.readFileSync(referencePath, 'utf8');
   assert.equal(csv, reference);
 });
 
-test('CSV: экранирование кавычек и CRLF-переводы строк', () => {
-  const csv = exportCsv([
-    {
-      date: '2026-07-01',
-      hour: 10,
-      operations: 80,
-      capacity: 40,
-      loadPercent: 200,
-    },
-  ]);
+test('CSV: экранирование кавычек и переводы строк', () => {
+  const csv = exportCsv(
+    [
+      {
+        date: '2026-07-01',
+        hour: 18,
+        operations: 2,
+        capacity: 1,
+        loadPercent: 200,
+      },
+    ],
+    'PVZ-001',
+  );
   assert.equal(
     csv,
-    'date,hour,operations,capacity,load_percent\r\n2026-07-01,10,80,40,200',
+    'pvz_id,date,hour,ops,capacity,load\nPVZ-001,2026-07-01,18,2,1,200.00\n',
   );
-  const quoted = exportCsv([
-    {
-      date: 'x,"y"',
-      hour: 1,
-      operations: 0,
-      capacity: 1,
-      loadPercent: null,
-    },
-  ]);
-  assert.equal(quoted.split('\r\n')[1], '"x,""y""",1,0,1,');
+  const quoted = exportCsv(
+    [
+      {
+        date: 'x,"y"',
+        hour: 1,
+        operations: 0,
+        capacity: 1,
+        loadPercent: null,
+      },
+    ],
+    'PVZ-001',
+  );
+  assert.equal(quoted.split('\n')[1], 'PVZ-001,"x,""y""",1,0,1,');
 });
 
 test('отчёт: хранилище напрямую возвращает ряды T1 с нужными часами', () => {
   const rows = getReportRows('PVZ-001', '2026-07-01');
   const byHour = new Map(rows.map((r) => [r.hour, r.loadPercent]));
-  assert.equal(byHour.get(10), 200);
-  assert.equal(byHour.get(11), 0);
-  assert.equal(byHour.get(12), 25);
+  assert.equal(byHour.get(18), 200);
+  assert.equal(byHour.get(19), 0);
+  assert.equal(byHour.get(20), 25);
 });

@@ -36,12 +36,21 @@ export function formatPercent(value: number | null): string {
 }
 
 // Подготовка CSV (источник данных — срез экспортируемых rows).
-export function exportCsv(rows: ReportRow[]): string {
-  const header = 'date,hour,operations,capacity,load_percent';
+// Формат совпадает с командным эталоном testdata/t1/expected_load.csv:
+// pvz_id,date,hour,ops,capacity,load; load — процент с двумя знаками; перевод строк LF.
+export function exportCsv(rows: ReportRow[], pvzId: string): string {
+  const header = 'pvz_id,date,hour,ops,capacity,load';
   const lines = rows.map((row) =>
-    [row.date, row.hour, row.operations, row.capacity, formatPercent(row.loadPercent)]
+    [
+      pvzId,
+      row.date,
+      row.hour,
+      row.operations,
+      row.capacity,
+      row.loadPercent === null ? '' : row.loadPercent.toFixed(2),
+    ]
       .map(escapeCsv)
       .join(','),
   );
-  return [header, ...lines].join('\r\n');
+  return [header, ...lines].join('\n') + '\n';
 }

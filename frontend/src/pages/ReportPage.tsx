@@ -53,7 +53,7 @@ export function ReportPage({ user }: { user: User }) {
   }, [pvzId, from, to, region, operationType]);
 
   function downloadCsv() {
-    const csv = exportCsv(rows);
+    const csv = exportCsv(rows, pvzId);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

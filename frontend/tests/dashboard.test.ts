@@ -5,7 +5,7 @@ import * as store from '../src/store/mockDb.ts';
 
 test('дашборд: PVZ-001 на 01.07 — час с 0 операций даёт 0%, а не "нет данных"', async () => {
   const data = await getDashboard('PVZ-001', '2026-07-01', '2026-07-01');
-  const zero = data.cells.find((c) => c.hour === 11);
+  const zero = data.cells.find((c) => c.hour === 19);
   assert.ok(zero);
   assert.equal(zero.load, 0);
   assert.equal(zero.hasData, true);
@@ -42,10 +42,10 @@ test('дашборд: закрытый ПВЗ не даёт K1/K2, все час
 
 test('дашборд: рабочий час с ненулевой загрузкой отмечен как данные', async () => {
   const data = await getDashboard('PVZ-001', '2026-07-01', '2026-07-02');
-  const hour10 = data.cells.find((c) => c.date === '2026-07-01' && c.hour === 10);
-  assert.ok(hour10);
-  assert.equal(hour10.load, 2);
-  assert.equal(hour10.hasData, true);
+  const hour18 = data.cells.find((c) => c.date === '2026-07-01' && c.hour === 18);
+  assert.ok(hour18);
+  assert.equal(hour18.load, 2);
+  assert.equal(hour18.hasData, true);
 });
 
 test('дашборд: K1 — максимальное среднее по скользящему окну двух соседних часов', async () => {
