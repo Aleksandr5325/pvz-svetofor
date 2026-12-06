@@ -21,6 +21,10 @@ components:
       in: header
       name: X-API-Key
       description: Ключ доступа для эмулятора терминалов ПВЗ и контура 1С
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: pvz_session
 
   schemas:
     ErrorResponse:
@@ -185,6 +189,78 @@ components:
             $ref: '#/components/schemas/OperationIngestResult'
 
 paths:
+  /reports/load:
+    get:
+      summary: Почасовой отчёт по доступным ПВЗ
+      servers:
+        - url: http://127.0.0.1:8081
+          description: Локальный Go-сервер
+      security:
+        - SessionAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Первый день по Москве
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          description: Последний день по Москве включительно
+          schema: {type: string, format: date}
+        - name: pvz_id
+          in: query
+          description: Код ПВЗ. Если опущен, берутся все доступные пункты
+          schema: {type: string}
+        - name: region_id
+          in: query
+          schema: {type: string}
+        - name: type
+          in: query
+          description: Если опущен, считаются все типы операций
+          schema: {type: string, enum: [in, out, return]}
+        - name: format
+          in: query
+          schema: {type: string, enum: [json, csv], default: json}
+      responses:
+        '200':
+          description: Почасовые строки с KPI или CSV-файл
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, kpi]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [pvz_id, date, hour, ops, capacity, load]
+                      properties:
+                        pvz_id: {type: string}
+                        date: {type: string, format: date}
+                        hour: {type: integer, minimum: 0, maximum: 23}
+                        ops: {type: integer, format: int64}
+                        capacity: {type: integer, nullable: true}
+                        load: {type: number, nullable: true}
+                  kpi:
+                    type: object
+                    required: [k1, k2]
+                    properties:
+                      k1: {type: number, nullable: true}
+                      k2: {type: number, nullable: true}
+            text/csv:
+              schema: {type: string, format: binary}
+        '400':
+          description: Некорректные даты, тип операции или формат
+        '401':
+          description: Нет действующей сессии
+        '403':
+          description: Нет доступа к запрошенным данным
+        '422':
+          description: Для выгрузки CSV не хватает данных о мощности
+        '500':
+          description: Не удалось сформировать отчёт
   /regions:
     get:
       summary: Список регионов

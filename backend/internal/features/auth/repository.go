@@ -119,3 +119,28 @@ func (r *Repository) PVZInRegion(
 
 	return belongs, nil
 }
+
+// listPVZCodes возвращает коды ПВЗ по заданным ограничениям.
+func (r *Repository) listPVZCodes(
+	ctx context.Context, pvzCode string, regionCode string,
+) ([]string, error) {
+	const query = `
+		SELECT code
+		FROM pvz
+		WHERE ($1::text = '' OR code = $1)
+			AND ($2::text = '' OR region_code = $2)
+		ORDER BY code
+	`
+
+	rows, err := r.pool.Query(ctx, query, pvzCode, regionCode)
+	if err != nil {
+		return nil, fmt.Errorf("query PVZ codes: %w", err)
+	}
+
+	codes, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read PVZ codes: %w", err)
+	}
+
+	return codes, nil
+}
