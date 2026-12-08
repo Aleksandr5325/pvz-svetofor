@@ -22,13 +22,13 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 // Insert сохраняет операцию и возвращает false без ошибки, если её ID уже есть.
 func (r *Repository) Insert(ctx context.Context, event Event) (bool, error) {
 	const query = `
-		INSERT INTO operations (op_id, pvz_code, occurred_at, operation_type, source, created_by_user_id)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO operations (op_id, pvz_code, occurred_at, operation_type, source, is_cancelled, created_by_user_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (op_id) DO NOTHING
 	`
 
 	tag, err := r.pool.Exec(ctx, query,
-		event.ID, event.PVZCode, event.OccurredAt, event.Type, event.Source, event.CreatedByUserID,
+		event.ID, event.PVZCode, event.OccurredAt, event.Type, event.Source, event.IsCancelled, event.CreatedByUserID,
 	)
 	if err != nil {
 		return false, fmt.Errorf("insert operation: %w", err)

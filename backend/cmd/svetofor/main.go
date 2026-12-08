@@ -109,6 +109,12 @@ func run() error {
 		"POST /operations/manual",
 		auth.RequireUser(authService, operations.IngestManualHandler(operationsService)),
 	)
+
+	mux.HandleFunc(
+		"POST /operations/import",
+		auth.RequireUser(authService, operations.ImportCSVHandler(operationsService)),
+	)
+
 	log.Info("starting HTTP server", zap.String("addr", httpCfg.Addr))
 
 	handler := middleware.RequestID(log, middleware.AccessLog(middleware.Recover(mux)))
