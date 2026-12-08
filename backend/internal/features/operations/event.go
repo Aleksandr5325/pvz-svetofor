@@ -9,5 +9,6 @@ type Event struct {
 	OccurredAt      time.Time
 	Type            string
 	Source          string
+	IsCancelled     bool
 	CreatedByUserID *int64
 }

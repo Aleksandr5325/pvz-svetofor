@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -88,6 +89,41 @@ func (s *Service) IngestBatch(ctx context.Context, events []Event) ([]IngestResu
 			return nil, err
 		}
 		results = append(results, result)
+	}
+
+	return results, nil
+}
+
+// csvOperationResult связывает результат приёма с номером строки CSV.
+type csvOperationResult struct {
+	line   int
+	result IngestResult
+}
+
+// ingestCSVRows обрабатывает разобранные строки CSV по порядку.
+func (s *Service) ingestCSVRows(ctx context.Context, rows []csvOperationRow, userID int64) ([]csvOperationResult, error) {
+	results := make([]csvOperationResult, 0, len(rows))
+
+	for _, row := range rows {
+		result := IngestResult{Status: "rejected"}
+
+		if row.err != nil {
+			result.Reason = row.err.Error()
+		} else {
+			event := row.event
+			event.CreatedByUserID = &userID
+
+			var err error
+			result, err = s.Ingest(ctx, event)
+			if err != nil {
+				return results, fmt.Errorf("ingest CSV line %d: %w", row.line, err)
+			}
+		}
+
+		results = append(results, csvOperationResult{
+			line:   row.line,
+			result: result,
+		})
 	}
 
 	return results, nil

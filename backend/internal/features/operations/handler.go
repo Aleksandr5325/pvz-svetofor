@@ -1,6 +1,7 @@
 package operations
 
 import (
+	"bytes"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -141,6 +142,65 @@ func IngestManualHandler(service *Service) func(http.ResponseWriter, *http.Reque
 		}
 
 		writeJSON(w, http.StatusOK, response)
+	}
+}
+
+// csvOperationResponse описывает результат обработки одной строки CSV.
+type csvOperationResponse struct {
+	Line        int    `json:"line"`
+	OperationID string `json:"op_id,omitempty"`
+	Status      string `json:"status"`
+	Reason      string `json:"reason,omitempty"`
+}
+
+// ImportCSVHandler принимает файл с операциями от администратора.
+func ImportCSVHandler(service *Service) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		if user.Role != "admin" {
+			writeError(w, http.StatusForbidden, "FORBIDDEN", "only administrators can import operations")
+			return
+		}
+
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "text/csv" {
+			writeError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "expected text/csv")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			var limitErr *http.MaxBytesError
+			if errors.As(err, &limitErr) {
+				writeError(w, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "CSV exceeds 1 MiB")
+				return
+			}
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "failed to read CSV body")
+			return
+		}
+
+		rows, err := readOperationsCSV(bytes.NewReader(body))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+			return
+		}
+
+		results, err := service.ingestCSVRows(r.Context(), rows, user.ID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to import operations")
+			return
+		}
+
+		response := make([]csvOperationResponse, 0, len(results))
+		for _, row := range results {
+			response = append(response, csvOperationResponse{
+				Line:        row.line,
+				OperationID: row.result.OperationID,
+				Status:      row.result.Status,
+				Reason:      row.result.Reason,
+			})
+		}
+		writeJSON(w, http.StatusOK, map[string][]csvOperationResponse{"results": response})
 	}
 }
 
