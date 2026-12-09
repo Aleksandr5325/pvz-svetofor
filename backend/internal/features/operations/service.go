@@ -32,6 +32,11 @@ func NewService(repository *Repository) *Service {
 
 // Ingest проверяет одну операцию и возвращает результат её приёма.
 func (s *Service) Ingest(ctx context.Context, event Event) (IngestResult, error) {
+	return ingestOperation(ctx, s.repository.pool, event)
+}
+
+// ingestOperation проверяет и сохраняет операцию через пул или транзакцию.
+func ingestOperation(ctx context.Context, queries operationQueries, event Event) (IngestResult, error) {
 	result := IngestResult{OperationID: event.ID, Status: "rejected"}
 
 	if strings.TrimSpace(event.ID) == "" || strings.TrimSpace(event.PVZCode) == "" || event.OccurredAt.IsZero() {
@@ -46,7 +51,7 @@ func (s *Service) Ingest(ctx context.Context, event Event) (IngestResult, error)
 		return result, nil
 	}
 
-	exists, err := s.repository.ExistsByID(ctx, event.ID)
+	exists, err := operationExists(ctx, queries, event.ID)
 	if err != nil {
 		return IngestResult{}, err
 	}
@@ -56,7 +61,7 @@ func (s *Service) Ingest(ctx context.Context, event Event) (IngestResult, error)
 		return result, nil
 	}
 
-	open, err := s.repository.IsOpenAt(ctx, event.PVZCode, event.OccurredAt)
+	open, err := isPVZOpenAt(ctx, queries, event.PVZCode, event.OccurredAt)
 	if err != nil {
 		return IngestResult{}, err
 	}
@@ -65,7 +70,7 @@ func (s *Service) Ingest(ctx context.Context, event Event) (IngestResult, error)
 		return result, nil
 	}
 
-	inserted, err := s.repository.Insert(ctx, event)
+	inserted, err := insertOperation(ctx, queries, event)
 	if err != nil {
 		return IngestResult{}, err
 	}
@@ -101,7 +106,7 @@ type csvOperationResult struct {
 }
 
 // ingestCSVRows обрабатывает разобранные строки CSV по порядку.
-func (s *Service) ingestCSVRows(ctx context.Context, rows []csvOperationRow, userID int64) ([]csvOperationResult, error) {
+func ingestCSVRows(ctx context.Context, queries operationQueries, rows []csvOperationRow, userID int64) ([]csvOperationResult, error) {
 	results := make([]csvOperationResult, 0, len(rows))
 
 	for _, row := range rows {
@@ -114,7 +119,7 @@ func (s *Service) ingestCSVRows(ctx context.Context, rows []csvOperationRow, use
 			event.CreatedByUserID = &userID
 
 			var err error
-			result, err = s.Ingest(ctx, event)
+			result, err = ingestOperation(ctx, queries, event)
 			if err != nil {
 				return results, fmt.Errorf("ingest CSV line %d: %w", row.line, err)
 			}
@@ -145,4 +150,11 @@ func (s *Service) IngestManual(
 		Source:          "operator",
 		CreatedByUserID: &user.ID,
 	})
+}
+
+// ImportCSV сохраняет операции из CSV и итоги импорта.
+func (s *Service) ImportCSV(
+	ctx context.Context, rows []csvOperationRow, userID int64, fileHash []byte,
+) ([]csvOperationResult, error) {
+	return s.repository.ImportCSV(ctx, rows, userID, fileHash)
 }

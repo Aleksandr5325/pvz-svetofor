@@ -4,8 +4,11 @@ package operations
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,15 +22,26 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-// Insert сохраняет операцию и возвращает false без ошибки, если её ID уже есть.
+// operationQueries описывает запросы, общие для пула и транзакции.
+type operationQueries interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// Insert сохраняет операцию и сообщает, была ли вставлена новая строка.
 func (r *Repository) Insert(ctx context.Context, event Event) (bool, error) {
+	return insertOperation(ctx, r.pool, event)
+}
+
+// insertOperation сохраняет операцию и возвращает false без ошибки, если её ID уже есть.
+func insertOperation(ctx context.Context, queries operationQueries, event Event) (bool, error) {
 	const query = `
 		INSERT INTO operations (op_id, pvz_code, occurred_at, operation_type, source, is_cancelled, created_by_user_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (op_id) DO NOTHING
 	`
 
-	tag, err := r.pool.Exec(ctx, query,
+	tag, err := queries.Exec(ctx, query,
 		event.ID, event.PVZCode, event.OccurredAt, event.Type, event.Source, event.IsCancelled, event.CreatedByUserID,
 	)
 	if err != nil {
@@ -37,8 +51,13 @@ func (r *Repository) Insert(ctx context.Context, event Event) (bool, error) {
 	return tag.RowsAffected() == 1, nil
 }
 
-// IsOpenAt проверяет, работал ли ПВЗ в указанный момент по московскому времени.
+// IsOpenAt проверяет расписание ПВЗ в момент операции.
 func (r *Repository) IsOpenAt(ctx context.Context, pvzCode string, occurredAt time.Time) (bool, error) {
+	return isPVZOpenAt(ctx, r.pool, pvzCode, occurredAt)
+}
+
+// isPVZOpenAt проверяет, работал ли ПВЗ в указанный момент по московскому времени.
+func isPVZOpenAt(ctx context.Context, queries operationQueries, pvzCode string, occurredAt time.Time) (bool, error) {
 	const query = `
 		WITH event_time AS (
 			SELECT $2::timestamptz AT TIME ZONE 'Europe/Moscow' AS local_ts
@@ -59,21 +78,90 @@ func (r *Repository) IsOpenAt(ctx context.Context, pvzCode string, occurredAt ti
 	`
 
 	var open bool
-	if err := r.pool.QueryRow(ctx, query, pvzCode, occurredAt).Scan(&open); err != nil {
+	if err := queries.QueryRow(ctx, query, pvzCode, occurredAt).Scan(&open); err != nil {
 		return false, fmt.Errorf("check PVZ opening hours: %w", err)
 	}
 
 	return open, nil
 }
 
-// ExistsByID проверяет, сохранена ли операция с указанным ID.
+// ExistsByID проверяет наличие сохранённой операции по ID.
 func (r *Repository) ExistsByID(ctx context.Context, operationID string) (bool, error) {
+	return operationExists(ctx, r.pool, operationID)
+}
+
+// operationExists проверяет, сохранена ли операция с указанным ID.
+func operationExists(ctx context.Context, queries operationQueries, operationID string) (bool, error) {
 	const query = `SELECT EXISTS (SELECT 1 FROM operations WHERE op_id=$1)`
 
 	var exists bool
-	if err := r.pool.QueryRow(ctx, query, operationID).Scan(&exists); err != nil {
+	if err := queries.QueryRow(ctx, query, operationID).Scan(&exists); err != nil {
 		return false, fmt.Errorf("check operation existence: %w", err)
 	}
 
 	return exists, nil
+}
+
+// ImportCSV сохраняет операции и журнал загрузки в одной транзакции.
+func (r *Repository) ImportCSV(
+	ctx context.Context, rows []csvOperationRow, userID int64, fileHash []byte,
+) ([]csvOperationResult, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin CSV import: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	results, err := ingestCSVRows(ctx, tx, rows, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	var accepted, duplicates, rejected int
+	for _, row := range results {
+		switch row.result.Status {
+		case "accepted":
+			accepted++
+		case "duplicate":
+			duplicates++
+		case "rejected":
+			rejected++
+		}
+	}
+
+	const insertImport = `
+		INSERT INTO operation_imports (
+			file_sha256, uploaded_by_user_id, accepted_count, duplicate_count, rejected_count
+		)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id
+	`
+	var importID int64
+	if err := tx.QueryRow(ctx, insertImport, fileHash, userID, accepted, duplicates, rejected).Scan(&importID); err != nil {
+		return nil, fmt.Errorf("write CSV import journal: %w", err)
+	}
+
+	const insertError = `
+		INSERT INTO operation_import_errors (import_id, line_number, operation_id, raw_fields, reason)
+		VALUES ($1, $2, NULLIF($3, ''), $4, $5)
+	`
+	for i, row := range results {
+		if row.result.Status != "rejected" {
+			continue
+		}
+
+		fields := rows[i].fields
+		operationID := row.result.OperationID
+		if operationID == "" && len(fields) > 0 {
+			operationID = strings.TrimSpace(fields[0])
+		}
+		if _, err := tx.Exec(ctx, insertError, importID, row.line, operationID, fields, row.result.Reason); err != nil {
+			return nil, fmt.Errorf("write CSV import error for line %d: %w", row.line, err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit CSV import: %w", err)
+	}
+	return results, nil
 }
