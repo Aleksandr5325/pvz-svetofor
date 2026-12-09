@@ -38,6 +38,22 @@ components:
           type: string
           example: Некорректный формат времени
 
+    OverloadAction:
+      type: object
+      required: [pvz_id, hour_start, measure, planned_by_user_id, planned_at]
+      properties:
+        pvz_id: {type: string, example: PVZ-001}
+        hour_start:
+          type: string
+          format: date-time
+          example: "2026-07-01T18:00:00+03:00"
+        measure: {type: string, example: Позвать второго оператора}
+        planned_by_user_id: {type: integer, format: int64, example: 1}
+        planned_at:
+          type: string
+          format: date-time
+          example: "2026-07-01T18:24:00+03:00"
+
     Region:
       type: object
       required: [id, name, timezone]
@@ -542,6 +558,85 @@ paths:
           description: Ожидается application/json
         '500':
           description: Не удалось зарегистрировать операцию
+
+  /overload-actions:
+    servers:
+      - url: http://127.0.0.1:8081
+    get:
+      summary: Получить сохранённую меру по ПВЗ и часу
+      description: Доступно супервайзеру региона, к которому относится ПВЗ.
+      security:
+        - SessionAuth: []
+      parameters:
+        - name: pvz_id
+          in: query
+          required: true
+          schema: {type: string, example: PVZ-001}
+        - name: hour_start
+          in: query
+          required: true
+          description: Начало часа в RFC3339.
+          schema: {type: string, format: date-time, example: "2026-07-01T15:00:00Z"}
+      responses:
+        '200':
+          description: Сохранённая мера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OverloadAction'
+        '400': {description: Некорректный ПВЗ или начало часа}
+        '401': {description: Нет действующей сессии}
+        '403': {description: ПВЗ недоступен или роль не супервайзер}
+        '404':
+          description: Для этого ПВЗ и часа меры нет. Код ACTION_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500': {description: Не удалось прочитать меру}
+    post:
+      summary: Запланировать меру на перегруженный час
+      description: Супервайзер может сохранить одну меру на ПВЗ своего региона и час с загрузкой выше 100%.
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pvz_id, hour_start, measure]
+              additionalProperties: false
+              properties:
+                pvz_id: {type: string, example: PVZ-001}
+                hour_start:
+                  type: string
+                  format: date-time
+                  description: Начало перегруженного часа.
+                  example: "2026-07-01T18:00:00+03:00"
+                measure:
+                  type: string
+                  description: От 1 до 500 символов после удаления пробелов по краям.
+                  example: Позвать второго оператора
+      responses:
+        '201':
+          description: Мера сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OverloadAction'
+        '400': {description: Некорректные данные запроса}
+        '401': {description: Нет действующей сессии}
+        '403': {description: ПВЗ недоступен или роль не супервайзер}
+        '409':
+          description: Час не перегружен (HOUR_NOT_OVERLOADED) или мера уже сохранена (ACTION_ALREADY_PLANNED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413': {description: Тело запроса превышает 8 КиБ}
+        '415': {description: Ожидается application/json}
+        '500': {description: Не удалось сохранить меру}
 
   /sync/1c/operations:
     get:

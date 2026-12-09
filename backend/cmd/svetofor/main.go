@@ -21,6 +21,7 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/overload"
 )
 
 // main запускает приложение и завершает процесс с кодом 1 при ошибке.
@@ -96,6 +97,17 @@ func run() error {
 	mux.HandleFunc(
 		"GET /reports/load",
 		auth.RequireUser(authService, load.ReportHandler(loadService, authService, moscow)),
+	)
+
+	overloadRepository := overload.NewRepository(pool)
+	overloadService := overload.NewService(overloadRepository, authService, loadService, moscow)
+	mux.HandleFunc(
+		"POST /overload-actions",
+		auth.RequireUser(authService, overload.PlanHandler(overloadService)),
+	)
+	mux.HandleFunc(
+		"GET /overload-actions",
+		auth.RequireUser(authService, overload.GetHandler(overloadService)),
 	)
 
 	operationsRepo := operations.NewRepository(pool)
