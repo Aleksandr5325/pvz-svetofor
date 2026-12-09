@@ -9,6 +9,7 @@
 | [operations.csv](operations.csv) | T1, четыре операции для PVZ-001 на 01.07.2026 | Четыре операции сохранены. Отменённая OP-003 сохраняется с флагом и не входит в счётчик нагрузки |
 | [expected-load.csv](expected-load.csv) | Эталон отчёта T1 | В 18:00, 19:00 и 20:00 загрузка равна 200%, 0% и 25% |
 | [operations-invalid.csv](operations-invalid.csv) | Шесть негативных записей | 0 принято, 6 отклонено |
+| [setup-t2.sql](setup-t2.sql) | Справочники и учётки для T2 | Два ПВЗ в одном регионе, загрузчик и супервайзер |
 | [operations-t2.csv](operations-t2.csv) | T2, 108 операций для двух ПВЗ за 06–12.07.2026 | 42 рабочих часа в отчёте, пять часов с загрузкой выше 100% |
 | [expected-load-t2.csv](expected-load-t2.csv) | Почасовой эталон T2 | 21 час на ПВЗ с учётом рабочих часов без операций |
 
@@ -20,24 +21,54 @@ T1 и негативные строки используют [testdata/t1/setup.
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < testdata/t1/setup.sql
 ```
 
-Для T2 выполни в той же демонстрационной базе один раз:
+## Запуск T2
 
-```sql
-INSERT INTO regions (code, name) VALUES ('demo-t2', 'Район T2');
+Из корня проекта примени миграции и загрузи справочники в локальную демонстрационную базу.
 
-INSERT INTO pvz (code, region_code, name, address, opened_on) VALUES
-    ('PVZ-101', 'demo-t2', 'ПВЗ Север', 'Тестовая улица, 1', '2026-07-06'),
-    ('PVZ-102', 'demo-t2', 'ПВЗ Юг', 'Тестовая улица, 2', '2026-07-06');
-
-INSERT INTO pvz_schedule (pvz_code, day_of_week, open_time, close_time)
-SELECT code, day, TIME '18:00', TIME '21:00'
-FROM pvz CROSS JOIN generate_series(1, 7) AS g(day)
-WHERE region_code = 'demo-t2';
-
-INSERT INTO pvz_capacity_history (pvz_code, effective_from, ops_per_hour)
-SELECT code, TIMESTAMPTZ '2026-07-06 00:00:00+03', 4
-FROM pvz WHERE region_code = 'demo-t2';
+```bash
+make migrate-up &&
+  docker compose exec -T postgres sh -c \
+    'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    < data/sample/setup-t2.sql
 ```
+
+| Назначение | Почта | Пароль |
+| --- | --- | --- |
+| Импорт CSV | `loader-t2@pvz.demo` | `povtor-t2-loader` |
+| Вход супервайзера | `supervisor-t2@pvz.demo` | `povtor-t2-supervisor` |
+
+Для локального HTTP установи `AUTH_COOKIE_SECURE=false` в корневом `.env` и запусти `make run`. В другом терминале из корня проекта войди как загрузчик, отправь CSV и сверь отчёт супервайзера с эталоном.
+
+```bash
+pvz_t2_tmp=$(mktemp -d)
+
+curl -fsS -c "$pvz_t2_tmp/loader.cookie" \
+  -H 'Content-Type: application/json' \
+  --data '{"email":"loader-t2@pvz.demo","password":"povtor-t2-loader"}' \
+  http://127.0.0.1:8081/auth/login &&
+curl -fsS -b "$pvz_t2_tmp/loader.cookie" \
+  -H 'Content-Type: text/csv' \
+  --data-binary @data/sample/operations-t2.csv \
+  http://127.0.0.1:8081/operations/import \
+  -o "$pvz_t2_tmp/import.json" &&
+curl -fsS -c "$pvz_t2_tmp/supervisor.cookie" \
+  -H 'Content-Type: application/json' \
+  --data '{"email":"supervisor-t2@pvz.demo","password":"povtor-t2-supervisor"}' \
+  http://127.0.0.1:8081/auth/login &&
+curl -fsS -b "$pvz_t2_tmp/supervisor.cookie" \
+  'http://127.0.0.1:8081/reports/load?from=2026-07-06&to=2026-07-12&format=csv' \
+  -o "$pvz_t2_tmp/report.csv" &&
+diff -u data/sample/expected-load-t2.csv "$pvz_t2_tmp/report.csv"
+```
+
+Пустой вывод `diff` означает совпадение с эталоном. На чистой базе импорт принимает 108 строк. Повторная загрузка тех же `op_id` даёт 108 результатов `duplicate`.
+
+## Сценарий демонстрации T2
+
+1. Войди как супервайзер и выбери 6 июля 2026 года.
+2. Сравни оба ПВЗ в 19:00. У `PVZ-101` шесть операций при мощности четыре, то есть 150%. У `PVZ-102` три операции при той же мощности, то есть 75%.
+3. Запланируй меру для `PVZ-101` на 19:00. Например, напиши «Позвать второго оператора».
+4. Обнови страницу и покажи сохранённую меру с автором и временем записи. Для повторной репетиции можно взять `PVZ-101` 7–10 июля в 19:00 и выбрать час, для которого ещё нет меры.
 
 ## Сверка результатов
 
