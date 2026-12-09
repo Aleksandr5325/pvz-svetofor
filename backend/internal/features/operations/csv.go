@@ -39,9 +39,10 @@ func parseCSVEvent(record []string) (Event, error) {
 
 // csvOperationRow хранит операцию или ошибку и номер строки в файле.
 type csvOperationRow struct {
-	line  int
-	event Event
-	err   error
+	line   int
+	event  Event
+	err    error
+	fields []string
 }
 
 // readOperationsCSV проверяет заголовок и разбирает записи файла.
@@ -69,12 +70,12 @@ func readOperationsCSV(input io.Reader) ([]csvOperationRow, error) {
 			if !errors.As(err, &parseErr) {
 				return nil, fmt.Errorf("read CSV: %w", err)
 			}
-			rows = append(rows, csvOperationRow{line: parseErr.StartLine, err: err})
+			rows = append(rows, csvOperationRow{line: parseErr.StartLine, err: err, fields: record})
 			continue
 		}
 
 		line, _ := reader.FieldPos(0)
 		event, err := parseCSVEvent(record)
-		rows = append(rows, csvOperationRow{line: line, event: event, err: err})
+		rows = append(rows, csvOperationRow{line: line, event: event, err: err, fields: record})
 	}
 }

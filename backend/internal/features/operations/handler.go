@@ -2,6 +2,7 @@ package operations
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -185,7 +186,8 @@ func ImportCSVHandler(service *Service) func(http.ResponseWriter, *http.Request,
 			return
 		}
 
-		results, err := service.ingestCSVRows(r.Context(), rows, user.ID)
+		fileHash := sha256.Sum256(body)
+		results, err := service.ImportCSV(r.Context(), rows, user.ID, fileHash[:])
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to import operations")
 			return
