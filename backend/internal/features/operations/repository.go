@@ -165,3 +165,46 @@ func (r *Repository) ImportCSV(
 	}
 	return results, nil
 }
+
+// ingestLiveOperation сохраняет операцию и задание на проверку нагрузки в одной транзакции.
+func (r *Repository) ingestLiveOperation(ctx context.Context, event Event) (IngestResult, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("begin operation: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	result, err := ingestOperation(ctx, tx, event)
+	if err != nil {
+		return IngestResult{}, err
+	}
+
+	if result.Status == "accepted" && !event.IsCancelled {
+		if err := enqueueLoadAlertCheck(ctx, tx, event); err != nil {
+			return IngestResult{}, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return IngestResult{}, fmt.Errorf("commit operation: %w", err)
+	}
+
+	return result, nil
+}
+
+// enqueueLoadAlertCheck ставит проверку ПВЗ за текущий московский час.
+func enqueueLoadAlertCheck(ctx context.Context, tx pgx.Tx, event Event) error {
+	const query = `
+		INSERT INTO load_alert_checks (pvz_code, hour_start)
+		SELECT $1, date_trunc('hour', now(), 'Europe/Moscow')
+		WHERE date_trunc('hour', $2::timestamptz, 'Europe/Moscow')
+			= date_trunc('hour', now(), 'Europe/Moscow')
+		ON CONFLICT (pvz_code, hour_start) DO UPDATE
+		SET requested_at = EXCLUDED.requested_at
+	`
+
+	if _, err := tx.Exec(ctx, query, event.PVZCode, event.OccurredAt); err != nil {
+		return fmt.Errorf("enqueue load alert check: %w", err)
+	}
+	return nil
+}

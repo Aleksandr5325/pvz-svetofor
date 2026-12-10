@@ -17,6 +17,7 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/middleware"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/alerts"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
@@ -109,6 +110,30 @@ func run() error {
 		"GET /overload-actions",
 		auth.RequireUser(authService, overload.GetHandler(overloadService)),
 	)
+
+	alertsRepository := alerts.NewRepository(pool)
+	alertsService := alerts.NewService(alertsRepository, loadService, moscow)
+
+	mux.HandleFunc(
+		"GET /notifications",
+		auth.RequireUser(authService, alerts.ListHandler(alertsService)),
+	)
+
+	mux.HandleFunc(
+		"POST /notifications/{id}/ack",
+		auth.RequireUser(authService, alerts.AcknowledgeHandler(alertsService)),
+	)
+
+	alertsCtx, cancelAlerts := context.WithCancel(ctx)
+	alertsDone := make(chan struct{})
+	go func() {
+		defer close(alertsDone)
+		alertsService.Run(alertsCtx, log)
+	}()
+	defer func() {
+		cancelAlerts()
+		<-alertsDone
+	}()
 
 	operationsRepo := operations.NewRepository(pool)
 	operationsService := operations.NewService(operationsRepo)

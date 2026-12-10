@@ -32,7 +32,7 @@ func NewService(repository *Repository) *Service {
 
 // Ingest проверяет одну операцию и возвращает результат её приёма.
 func (s *Service) Ingest(ctx context.Context, event Event) (IngestResult, error) {
-	return ingestOperation(ctx, s.repository.pool, event)
+	return s.repository.ingestLiveOperation(ctx, event)
 }
 
 // ingestOperation проверяет и сохраняет операцию через пул или транзакцию.
