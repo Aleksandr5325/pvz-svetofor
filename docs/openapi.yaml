@@ -1,0 +1,670 @@
+openapi: 3.0.3
+info:
+  title: PVZ Svetofor API
+  version: 0.1.0-draft
+  description: >
+    Черновой контракт HTTP API для панели администратора, эмулятора терминалов ПВЗ
+    и синхронизации данных с 1С.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Локальный стенд разработки
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Аутентификация администратора в веб-интерфейсе
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Ключ доступа для эмулятора терминалов ПВЗ и контура 1С
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: pvz_session
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Некорректный формат времени
+
+    OverloadAction:
+      type: object
+      required: [pvz_id, hour_start, measure, planned_by_user_id, planned_at]
+      properties:
+        pvz_id: {type: string, example: PVZ-001}
+        hour_start:
+          type: string
+          format: date-time
+          example: "2026-07-01T18:00:00+03:00"
+        measure: {type: string, example: Позвать второго оператора}
+        planned_by_user_id: {type: integer, format: int64, example: 1}
+        planned_at:
+          type: string
+          format: date-time
+          example: "2026-07-01T18:24:00+03:00"
+
+    Region:
+      type: object
+      required: [id, name, timezone]
+      properties:
+        id:
+          type: string
+          example: REG-MSK
+        name:
+          type: string
+          example: Москва и МО
+        timezone:
+          type: string
+          example: Europe/Moscow
+
+    PVZ:
+      type: object
+      required: [id, region_id, name, address, is_active]
+      properties:
+        id:
+          type: string
+          example: PVZ-002
+        region_id:
+          type: string
+          example: REG-MSK
+        name:
+          type: string
+          example: ПВЗ Тверская, 12
+        address:
+          type: string
+          example: г. Москва, ул. Тверская, д. 12
+        is_active:
+          type: boolean
+          example: true
+
+    ScheduleRule:
+      type: object
+      required: [day_of_week, open_time, close_time, is_day_off]
+      properties:
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 1 = Пн, 7 = Вс
+          example: 1
+        open_time:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "09:00"
+        close_time:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "21:00"
+        is_day_off:
+          type: boolean
+          example: false
+
+    PVZSchedule:
+      type: object
+      required: [pvz_id, rules]
+      properties:
+        pvz_id:
+          type: string
+          example: PVZ-002
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleRule'
+
+    CapacityRecord:
+      type: object
+      required: [id, pvz_id, effective_from, ops_per_hour]
+      properties:
+        id:
+          type: string
+          example: CAP-101
+        pvz_id:
+          type: string
+          example: PVZ-002
+        effective_from:
+          type: string
+          format: date-time
+          description: Дата и время вступления мощности в силу
+          example: "2026-09-01T00:00:00+03:00"
+        ops_per_hour:
+          type: integer
+          minimum: 1
+          example: 24
+
+    OperationEvent:
+      type: object
+      required: [op_id, pvz_id, ts, type]
+      properties:
+        op_id:
+          type: string
+          description: Внешний уникальный ID операции (идемпотентность)
+          example: OP-001
+        pvz_id:
+          type: string
+          example: PVZ-002
+        ts:
+          type: string
+          format: date-time
+          example: "2026-09-14T18:05:00+03:00"
+        type:
+          type: string
+          enum: [in, out, return]
+          description: in — приемка на склад, out — выдача клиенту, return — возврат
+          example: in
+        is_cancelled:
+          type: boolean
+          default: false
+          description: Признак отмены операции (для синхронизации с 1С)
+          example: false
+
+    OperationBatchRequest:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/OperationEvent'
+
+    OperationIngestResult:
+      type: object
+      required: [op_id, status]
+      properties:
+        op_id:
+          type: string
+          example: OP-001
+        status:
+          type: string
+          enum: [accepted, duplicate, rejected]
+          example: accepted
+        reason:
+          type: string
+          nullable: true
+          example: null
+
+    OperationBatchResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationIngestResult'
+
+paths:
+  /reports/load:
+    get:
+      summary: Почасовой отчёт по доступным ПВЗ
+      servers:
+        - url: http://127.0.0.1:8081
+          description: Локальный Go-сервер
+      security:
+        - SessionAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Первый день по Москве
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          description: Последний день по Москве включительно
+          schema: {type: string, format: date}
+        - name: pvz_id
+          in: query
+          description: Код ПВЗ. Если опущен, берутся все доступные пункты
+          schema: {type: string}
+        - name: region_id
+          in: query
+          schema: {type: string}
+        - name: type
+          in: query
+          description: Если опущен, считаются все типы операций
+          schema: {type: string, enum: [in, out, return]}
+        - name: format
+          in: query
+          schema: {type: string, enum: [json, csv], default: json}
+      responses:
+        '200':
+          description: Почасовые строки с KPI или CSV-файл
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, kpi]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [pvz_id, date, hour, ops, capacity, load]
+                      properties:
+                        pvz_id: {type: string}
+                        date: {type: string, format: date}
+                        hour: {type: integer, minimum: 0, maximum: 23}
+                        ops: {type: integer, format: int64}
+                        capacity: {type: integer, nullable: true}
+                        load: {type: number, nullable: true}
+                  kpi:
+                    type: object
+                    required: [k1, k2]
+                    properties:
+                      k1: {type: number, nullable: true}
+                      k2: {type: number, nullable: true}
+            text/csv:
+              schema: {type: string, format: binary}
+        '400':
+          description: Некорректные даты, тип операции или формат
+        '401':
+          description: Нет действующей сессии
+        '403':
+          description: Нет доступа к запрошенным данным
+        '422':
+          description: Для выгрузки CSV не хватает данных о мощности
+        '500':
+          description: Не удалось сформировать отчёт
+  /regions:
+    get:
+      summary: Список регионов
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Region'
+    post:
+      summary: Создать регион
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Region'
+      responses:
+        '201':
+          description: Регион создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Region'
+
+  /pvz:
+    get:
+      summary: Список ПВЗ
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - name: region_id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список ПВЗ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PVZ'
+    post:
+      summary: Создать ПВЗ
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PVZ'
+      responses:
+        '201':
+          description: ПВЗ создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PVZ'
+
+  /pvz/{pvz_id}/schedule:
+    get:
+      summary: Получить расписание ПВЗ
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - name: pvz_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PVZ-002
+      responses:
+        '200':
+          description: Недельное расписание ПВЗ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PVZSchedule'
+    put:
+      summary: Обновить расписание ПВЗ
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: pvz_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PVZ-002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PVZSchedule'
+      responses:
+        '200':
+          description: Расписание сохранено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PVZSchedule'
+
+  /pvz/{pvz_id}/capacity:
+    get:
+      summary: История пропускной способности ПВЗ
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      parameters:
+        - name: pvz_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PVZ-002
+      responses:
+        '200':
+          description: Список записей истории мощности
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CapacityRecord'
+    post:
+      summary: Добавить новое значение пропускной способности
+      tags: [Directories]
+      security:
+        - SessionAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: pvz_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PVZ-002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [effective_from, ops_per_hour]
+              properties:
+                effective_from:
+                  type: string
+                  format: date-time
+                  example: "2026-09-14T00:00:00+03:00"
+                ops_per_hour:
+                  type: integer
+                  example: 24
+      responses:
+        '201':
+          description: Запись добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapacityRecord'
+
+  # --- БЛОК 2: ПРИЕМ СОБЫТИЙ ОТ ЭМУЛЯТОРА ---
+  /operations/events:
+    post:
+      summary: Пакетная отправка событий операций от терминала/эмулятора
+      tags: [Emulator]
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationBatchRequest'
+            examples:
+              test_pvz_002:
+                summary: Тестовый прогон PVZ-002 (3 операции за 18:00)
+                value:
+                  events:
+                    - op_id: OP-001
+                      pvz_id: PVZ-002
+                      ts: "2026-09-14T18:05:00+03:00"
+                      type: in
+                    - op_id: OP-002
+                      pvz_id: PVZ-002
+                      ts: "2026-09-14T18:12:00+03:00"
+                      type: out
+                    - op_id: OP-003
+                      pvz_id: PVZ-002
+                      ts: "2026-09-14T18:20:00+03:00"
+                      type: return
+      responses:
+        '200':
+          description: Результат обработки пакета (поддержка дедупликации)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationBatchResponse'
+              example:
+                results:
+                  - op_id: OP-001
+                    status: accepted
+                    reason: null
+                  - op_id: OP-002
+                    status: duplicate
+                    reason: Operation OP-002 already exists
+                  - op_id: OP-003
+                    status: rejected
+                    reason: PVZ is closed at given timestamp
+        '401':
+          description: Неверный или отсутствующий X-API-Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /operations/manual:
+    post:
+      summary: Зарегистрировать операцию вручную
+      description: ПВЗ и автор определяются по сессии оператора, время задаёт сервер.
+      servers:
+        - url: http://127.0.0.1:8081
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op_id, type]
+              additionalProperties: false
+              properties:
+                op_id:
+                  type: string
+                  description: ID операции. При повторе отправляется тот же ID.
+                  example: MANUAL-001
+                type: {type: string, enum: [in, out, return]}
+      responses:
+        '200':
+          description: Результат операции — accepted, duplicate или rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationIngestResult'
+        '400':
+          description: Некорректное тело запроса
+        '401':
+          description: Нет действующей сессии
+        '403':
+          description: Ручной ввод доступен только оператору
+        '415':
+          description: Ожидается application/json
+        '500':
+          description: Не удалось зарегистрировать операцию
+
+  /overload-actions:
+    servers:
+      - url: http://127.0.0.1:8081
+    get:
+      summary: Получить сохранённую меру по ПВЗ и часу
+      description: Доступно супервайзеру региона, к которому относится ПВЗ.
+      security:
+        - SessionAuth: []
+      parameters:
+        - name: pvz_id
+          in: query
+          required: true
+          schema: {type: string, example: PVZ-001}
+        - name: hour_start
+          in: query
+          required: true
+          description: Начало часа в RFC3339.
+          schema: {type: string, format: date-time, example: "2026-07-01T15:00:00Z"}
+      responses:
+        '200':
+          description: Сохранённая мера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OverloadAction'
+        '400': {description: Некорректный ПВЗ или начало часа}
+        '401': {description: Нет действующей сессии}
+        '403': {description: ПВЗ недоступен или роль не супервайзер}
+        '404':
+          description: Для этого ПВЗ и часа меры нет. Код ACTION_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500': {description: Не удалось прочитать меру}
+    post:
+      summary: Запланировать меру на перегруженный час
+      description: Супервайзер может сохранить одну меру на ПВЗ своего региона и час с загрузкой выше 100%.
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pvz_id, hour_start, measure]
+              additionalProperties: false
+              properties:
+                pvz_id: {type: string, example: PVZ-001}
+                hour_start:
+                  type: string
+                  format: date-time
+                  description: Начало перегруженного часа.
+                  example: "2026-07-01T18:00:00+03:00"
+                measure:
+                  type: string
+                  description: От 1 до 500 символов после удаления пробелов по краям.
+                  example: Позвать второго оператора
+      responses:
+        '201':
+          description: Мера сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OverloadAction'
+        '400': {description: Некорректные данные запроса}
+        '401': {description: Нет действующей сессии}
+        '403': {description: ПВЗ недоступен или роль не супервайзер}
+        '409':
+          description: Час не перегружен (HOUR_NOT_OVERLOADED) или мера уже сохранена (ACTION_ALREADY_PLANNED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413': {description: Тело запроса превышает 8 КиБ}
+        '415': {description: Ожидается application/json}
+        '500': {description: Не удалось сохранить меру}
+
+  /sync/1c/operations:
+    get:
+      summary: Выгрузка операций и их отмен для 1С (инкрементально)
+      tags: [1C Sync]
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: updated_since
+          in: query
+          required: true
+          description: Метка времени последней успешной синхронизации 1С
+          schema:
+            type: string
+            format: date-time
+            example: "2026-09-14T18:00:00+03:00"
+        - name: pvz_id
+          in: query
+          required: false
+          schema:
+            type: string
+            example: PVZ-002
+      responses:
+        '200':
+          description: Список операций для пересчета нагрузки в 1С
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OperationEvent'

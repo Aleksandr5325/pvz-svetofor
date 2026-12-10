@@ -2,6 +2,7 @@
 // реестр идентификаторов (для детекции дублей), закрытость ПВЗ и уведомления.
 // Это шов (seam), который после согласования Go API заменится на вызовы сервера;
 // сигнатуры функций сохранены как есть, чтобы верхний слой не менялся.
+import { loadDirectories, capacityAt } from '../directories.ts';
 import { demoPvz } from '../data/pvz.ts';
 import type { NotificationItem, Pvz, ReportRow } from '../types.ts';
 
@@ -81,13 +82,24 @@ const notifications: NotificationItem[] = notificationsSeed.map((n) => ({ ...n }
 
 // ── ПВЗ ────────────────────────────────────────────────────────────────────────
 export function getPvzList(): Pvz[] {
-  return demoPvz.map((p) => ({ ...p, coordinates: [...p.coordinates] }));
+  const data = loadDirectories();
+  return data.points.map(point => {
+    const seed = demoPvz.find(p => p.id === point.id);
+    return {
+      id: point.id, name: point.name, address: point.address,
+      region: data.regions.find(r => r.id === point.region_id)?.name ?? point.region_id,
+      coordinates: seed?.coordinates ? [...seed.coordinates] : null,
+      operations: seed ? seed.operations : 0,
+      capacity: capacityAt(data.capacity, point.id, Date.parse('2026-11-17T18:00:00+03:00')) ?? seed?.capacity ?? null,
+      isOpen: point.is_active
+    };
+  });
 }
 export function getCapacity(pvzId: string): number {
-  return demoPvz.find((p) => p.id === pvzId)?.capacity ?? 40;
+  return demoPvz.find((p) => p.id === pvzId)?.capacity ?? 0;
 }
 export function isPvzClosed(pvzId: string): boolean {
-  const base = demoPvz.find((p) => p.id === pvzId)?.isOpen ?? false;
+  const base = loadDirectories().points.find(p => p.id === pvzId)?.is_active ?? false;
   return pvzClosed[pvzId] ?? !base;
 }
 export function setPvzClosed(pvzId: string, closed: boolean): void {
@@ -139,23 +151,30 @@ export interface CellModel {
 }
 /** Закрытый час и «нет данных» — разные состояния, а рабочий час с 0 операций даёт 0%. */
 export function getCell(pvzId: string, date: string, hour: number): CellModel {
-  const closed = isPvzClosed(pvzId) || !workingSet.has(hour);
+  const data = loadDirectories();
+  const weekday = new Date(date + 'T12:00:00Z').getUTCDay() || 7;
+  const week = Object.hasOwn(data.schedules, pvzId) ? data.schedules[pvzId] : undefined;
+  const rule = week?.find(day => day.day_of_week === weekday);
+  const hh = String(hour).padStart(2, '0');
+  const scheduled = week ? rule && !rule.is_day_off && rule.open_time < hh + ':60' && rule.close_time > hh + ':00' : workingSet.has(hour);
+  const closed = isPvzClosed(pvzId) || !scheduled;
+  const override = capacityAt(data.capacity, pvzId, Date.parse(date + 'T' + hh + ':00:00+03:00'));
   const missing = !closed && date < datasetStart; // раньше начала набора — нет данных
   // В эталонный день ПВЗ-001 записаны только часы из t1Seed; остальные рабочие
   // часы этого дня — «нет данных» (не закрыты), как в командном срезе T1.
   const t1Day = pvzId === 'PVZ-001' && date === '2026-07-01';
   const t1Unseeded = t1Day && t1Seed[hour] === undefined;
-  if (missing || t1Unseeded)
+  if (!closed && (missing || t1Unseeded))
     return {
       date,
       hour,
       operations: 0,
-      capacity: t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId),
+      capacity: override ?? (t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId)),
       load: null,
       closed: false,
       hasData: false,
     };
-  const capacity = t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId);
+  const capacity = override ?? (t1Day && t1Capacity[hour] ? t1Capacity[hour] : getCapacity(pvzId));
   const operations = getOperations(pvzId, date, hour);
   if (closed)
     return {
@@ -181,7 +200,7 @@ export function getCell(pvzId: string, date: string, hour: number): CellModel {
 
 /** Отчётный ряд для рабочего часа (открыт и есть данные). */
 export function getReportRows(pvzId: string, date: string): ReportRow[] {
-  return workingHours
+  return Array.from({ length: 24 }, (_, hour) => hour)
     .map((hour) => {
       const cell = getCell(pvzId, date, hour);
       if (cell.closed || !cell.hasData) return null;

@@ -1,10 +1,8 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './styles.css';
-import App from './App';
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+const url = new URL(location.href);
+if (url.searchParams.has('admin') || url.searchParams.has('api')) {
+  url.hash = url.searchParams.has('api') ? 'admin/api' : 'admin';
+  url.searchParams.delete('admin');
+  url.searchParams.delete('api');
+  history.replaceState(null, '', url);
+}
+void import('./monitorMain');

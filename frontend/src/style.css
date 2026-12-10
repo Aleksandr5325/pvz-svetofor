@@ -1,0 +1,11 @@
+.admin-panel { padding: var(--sp-5); }
+.admin-panel h2, .admin-panel h3 { margin-bottom: var(--sp-3); }
+.admin-panel label { display: block; margin-bottom: var(--sp-3); }
+.admin-panel label .form-control, .admin-panel label .form-select { margin-top: var(--sp-1); }
+.admin-tabs .nav-link { color: var(--c-text-secondary); }
+.admin-tabs .nav-link.active { color: var(--c-accent); }
+.admin-selected { --bs-table-bg: var(--c-bg-activeRow); }
+@media (max-width: 575px) {
+  .admin-panel { padding: var(--sp-3); }
+  .admin-panel td .form-control { padding-inline: var(--sp-1); }
+}

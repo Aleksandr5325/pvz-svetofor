@@ -1,0 +1,7 @@
+op_id,pvz_id,ts,type,is_cancelled
+BAD-001,PVZ-999,2026-07-01T18:15:00+03:00,in,false
+BAD-002,PVZ-001,2026-07-01T18:15:00+03:00,ship,false
+BAD-003,PVZ-001,2026-07-01T17:59:00+03:00,out,false
+BAD-004,PVZ-001,not-a-date,in,false
+BAD-005,PVZ-001,2026-07-01T18:20:00+03:00,in,maybe
+BAD-006,PVZ-001,2026-07-01T18:21:00+03:00,in

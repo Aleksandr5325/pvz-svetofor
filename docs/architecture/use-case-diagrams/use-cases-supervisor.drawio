@@ -1,0 +1,160 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="Sv0pErV1sOrUcD1agr4m">
+    <mxGraphModel dx="1119" dy="1439" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#000000;" value="Use Case диаграмма: Супервайзер" vertex="1">
+          <mxGeometry height="30" width="900" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=14;fontColor=#000000;" value="Система «ПВЗ-Светофор»" vertex="1">
+          <mxGeometry height="2310" width="890" x="250" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Получить почасовую матрицу загрузки и KPI" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Отобразить тепловую карту со шкалой «Светофора»" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Показать ошибку связи и кэшированные данные" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_2. Просмотреть дашборд с тепловой картой и KPI" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Закрыть оповещение и учесть время реакции в KPI" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Зафиксировать просрочку реакции" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_3. Обработать оповещение о перегрузке" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Рассчитать прогноз как среднее за 4 недели" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Отобразить прогнозные пики по каждому ПВЗ" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="930" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9_s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Показать предупреждение о нехватке данных" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_9. Спрогнозировать загрузку на следующий день" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Получить ПВЗ по роли с координатами и загрузкой" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Показать точки ПВЗ на карте, цвет по загрузке" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10_s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Показать сообщение о недоступности карты" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_10. Просмотреть карту ПВЗ" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Получить радиус зоны из настроек" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1610" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Нарисовать круг зоны вокруг каждого ПВЗ" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1730" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11_s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Перерисовать зоны с новым радиусом" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="1850" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_11. Просмотреть зоны обслуживания ПВЗ" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="1725" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Создать задание на отправку письма" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="2010" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Передать письмо почтовому серверу и записать в журнал" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="2130" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14_s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Повторить отправку позже" vertex="1">
+          <mxGeometry height="80" width="240" x="860" y="2250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_14. Получить письмо об оповещении о перегрузке" vertex="1">
+          <mxGeometry height="90" width="260" x="360" y="2125" as="geometry" />
+        </mxCell>
+        <mxCell id="a_sv" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="Супервайзер" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="1170" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="uc2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc2_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="uc2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc2_s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="uc2_s2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc2" value="«extend»&lt;br&gt;[сервер недоступен]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="uc3" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc3_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="uc3_s1" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc3" value="«extend»&lt;br&gt;[не обработано за 15 минут]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="uc9" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc9_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="uc9" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc9_s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="uc9_s2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc9" value="«extend»&lt;br&gt;[истории меньше 4 недель]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="uc10" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc10_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="uc10" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc10_s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="uc10_s2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc10" value="«extend»&lt;br&gt;[Яндекс Карты недоступны]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="uc11" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc11_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="uc11" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc11_s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="uc11_s2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc11" value="«extend»&lt;br&gt;[радиус изменён в настройках]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="uc14" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc14_s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" edge="1" parent="1" source="uc14" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc14_s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" edge="1" parent="1" source="uc14_s2" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc14" value="«extend»&lt;br&gt;[почтовый сервер недоступен]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc11" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" edge="1" parent="1" source="a_sv" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1;" target="uc14" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" edge="1" parent="1" source="uc3" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc2" value="«extend»&lt;br&gt;[есть оповещение о перегрузке]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

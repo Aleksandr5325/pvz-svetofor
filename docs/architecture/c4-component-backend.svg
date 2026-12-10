@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" role="img" aria-labelledby="title desc">
+<title id="title">C4 Component · API и обработчики</title><desc id="desc">Уровень 3 · Основные компоненты контейнера Go для первой рабочей версии</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#475569"/></marker></defs>
+<rect width="1280" height="740" fill="#fff"/>
+<g font-family="Arial, sans-serif">
+<text x="40" y="52" font-size="31" fill="#14243a" text-anchor="start" font-weight="700">C4 Component · API и обработчики</text>
+<text x="40" y="83" font-size="17" fill="#475569" text-anchor="start" font-weight="400">Уровень 3 · Основные компоненты контейнера Go для первой рабочей версии</text>
+<rect x="260" y="108" width="714" height="558" rx="16" fill="#f3f8ff" stroke="#6b8bb6" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="278" y="137" font-size="16" fill="#28466c" text-anchor="start" font-weight="700">Контейнер «API и обработчики» · Go</text>
+<rect x="29" y="142" width="188" height="92" rx="11" fill="#edf0f4"/>
+<text x="123.0" y="170" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">Веб-приложение</text>
+<text x="123.0" y="192" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Контейнер]</text>
+<rect x="29" y="278" width="188" height="92" rx="11" fill="#edf0f4"/>
+<text x="123.0" y="306" font-size="17" fill="#14243a" text-anchor="middle" font-weight="700">Эмулятор терминалов</text>
+<text x="123.0" y="328" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Внешний клиент]</text>
+<rect x="29" y="422" width="188" height="92" rx="11" fill="#edf0f4"/>
+<text x="123.0" y="450" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">1С:Предприятие</text>
+<text x="123.0" y="472" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Внешняя система]</text>
+<rect x="319" y="274" width="215" height="128" rx="11" fill="#165594"/>
+<text x="426.5" y="302" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">HTTP API</text>
+<text x="426.5" y="324" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент · net/http]</text>
+<text x="426.5" y="348" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Маршруты и middleware,</text>
+<text x="426.5" y="367" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">проверка доступа</text>
+<rect x="663" y="152" width="277" height="91" rx="11" fill="#165594"/>
+<text x="801.5" y="180" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Справочники</text>
+<text x="801.5" y="202" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="801.5" y="226" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">ПВЗ, график, история мощности</text>
+<rect x="663" y="274" width="277" height="91" rx="11" fill="#165594"/>
+<text x="801.5" y="302" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Приём операций</text>
+<text x="801.5" y="324" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="801.5" y="348" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Валидация и защита от дублей</text>
+<rect x="663" y="396" width="277" height="91" rx="11" fill="#165594"/>
+<text x="801.5" y="424" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Расчёт и отчёты</text>
+<text x="801.5" y="446" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="801.5" y="470" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Почасовая загрузка, KPI, CSV</text>
+<rect x="663" y="518" width="277" height="91" rx="11" fill="#165594"/>
+<text x="801.5" y="546" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">Обмен с 1С</text>
+<text x="801.5" y="568" font-size="14" fill="#dcecff" text-anchor="middle" font-weight="400">[Компонент]</text>
+<text x="801.5" y="592" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">Справочники, операции и отмены</text>
+<rect x="1055" y="332" width="200" height="107" rx="11" fill="#edf0f4"/>
+<text x="1155.0" y="360" font-size="19" fill="#14243a" text-anchor="middle" font-weight="700">База данных</text>
+<text x="1155.0" y="382" font-size="14" fill="#44546a" text-anchor="middle" font-weight="400">[Контейнер]</text>
+<text x="1155.0" y="406" font-size="14" fill="#14243a" text-anchor="middle" font-weight="400">PostgreSQL</text>
+<path d="M217 188H292V300H319" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M217 324H319" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="267" y="312" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">HTTP</text>
+<path d="M217 468H292V375H319" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="242" y="490" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">HTTP API</text>
+<path d="M534 300H592V199H663" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M534 320H663" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="598" y="307" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">События</text>
+<path d="M534 350H592V441H663" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M534 375H565V563H663" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M800 274V243" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="812" y="264" font-size="13" fill="#334155" text-anchor="start" font-weight="400">Проверяет график</text>
+<path d="M940 199L1055 350" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M940 319L1055 372" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M940 441L1055 397" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M940 563L1055 419" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1032" y="310" font-size="14" fill="#334155" text-anchor="middle" font-weight="400">SQL / pgx</text>
+<text x="280" y="707" font-size="15" fill="#334155" text-anchor="start" font-weight="400">Компоненты читают данные через репозитории. Приём операций сохраняет событие и обновляет счётчик в одной транзакции.</text>
+</g></svg>

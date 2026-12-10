@@ -2,7 +2,7 @@
 // Проверки правил выполняются против хранилища mockDb; супервизор/аналитик
 // могут вносить записи (права ограничены только у оператора его ПВЗ).
 import {
-  getCapacity,
+  getCell,
   getOperations,
   incrementOperation,
   isDuplicate,
@@ -47,6 +47,8 @@ export async function submitOperation(input: OperationInput): Promise<SubmitResu
   const slot = resolveDateHour(input.at);
   if (!slot)
     return { ok: false, message: 'Некорректная дата операции', reason: 'invalid' };
+  if (getCell(input.pvzId, slot.date, slot.hour).closed)
+    return { ok: false, message: 'ПВЗ закрыт в этот час', reason: 'closed' };
   incrementOperation(input.pvzId, slot.date, slot.hour);
   registerIdentifier(identifier);
   return {
@@ -61,8 +63,6 @@ export function currentHourLoad(
   date: string,
   hour: number,
 ): number | null {
-  if (isPvzClosed(pvzId)) return null;
-  const capacity = getCapacity(pvzId);
-  const ops = getOperations(pvzId, date, hour);
-  return capacity > 0 ? Math.round((ops / capacity) * 1000) / 10 : null;
+  const { load } = getCell(pvzId, date, hour);
+  return load === null ? null : Math.round(load * 1000) / 10;
 }

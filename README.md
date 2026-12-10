@@ -4,9 +4,11 @@
 
 Командный учебный проект по дисциплине «Основы проектной деятельности» (РТУ МИРЭА), кейс 9 «Пункты выдачи маркетплейса». Все данные синтетические.
 
-Статус: документация, каркас Go-бэкенда (доступен `GET /health/ready`) и frontend с основными экранами на mock-данных. Пользовательская интеграция с Go API — следующий этап.
+В ветке `dev` Go API поддерживает вход, сессии, ручной и терминальный приём операций, почасовой отчёт и выгрузку CSV. Веб-приложение показывает основные экраны на демоданных. Подключение веба к Go, импорт CSV с журналом и сверка отчёта 1С относятся к сквозной приёмке.
 
 ## Документы
+
+[Итоговый комплект из 32 пунктов](docs/final-documents.md) содержит пути к документам, данным, проверкам и презентации.
 
 Управление проектом:
 
@@ -19,6 +21,9 @@
 - [Пакеты работ и задачи команды](docs/management/team-work.md)
 - [Порядок работ, итерации и загрузка](docs/management/iteration-plan.md)
 - [Журнал встреч и поручений](docs/management/meetings.md)
+- [Журнал прогресса M1–M3](docs/04-progress.md)
+- [Команда, RACI и компетенции](TEAM.md)
+- [Правила работы с задачами и PR](CONTRIBUTING.md)
 
 Аналитика:
 
@@ -30,8 +35,35 @@
 
 - [Акторы и use case](docs/architecture/use-cases.md)
 - [C4 Context Diagram](docs/architecture/c4-context.png)
+- [C4 Container Diagram](docs/architecture/c4-container.svg)
+- [C4 Component Diagram — Go-бэкенд](docs/architecture/c4-component-backend.svg)
+- [C4 Component Diagram — веб-приложение](docs/architecture/c4-component-frontend.svg)
+- [C4 Component Diagram — эмулятор терминалов](docs/architecture/c4-component-emulator.svg)
+- [C4 Component Diagram — конфигурация 1С](docs/architecture/c4-component-1c.svg)
 - [Трассируемость требований](docs/architecture/traceability.md)
 - [Список сущностей](docs/data/entities.md)
+- [Описание архитектуры](docs/03-architecture.md)
+- [ERD](docs/images/erd.png)
+- [Демо-данные T1 и T2](data/sample/README.md)
+- [Приёмочные проверки](tests/README.md)
+
+## Запуск Go и PostgreSQL
+
+Нужны Go версии из [backend/go.mod](backend/go.mod) и Docker Compose. Если локального `.env` ещё нет, скопируйте [шаблон](.env.example) и задайте параметры базы и ключ терминала.
+
+```bash
+make migrate-up
+make run
+```
+
+Проверка доступности на локальном адресе по умолчанию:
+
+```bash
+curl -i http://127.0.0.1:8081/health/ready
+make test
+```
+
+Для сверки с эталоном используйте отдельную демонстрационную базу и [инструкцию к наборам данных](data/sample/README.md). Для обычного показа веб-экранов достаточно запуска Vite.
 
 ## Команда
 

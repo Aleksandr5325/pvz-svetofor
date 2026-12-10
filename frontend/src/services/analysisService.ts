@@ -1,6 +1,6 @@
 // Мок-сервис аналитики (Should FE-07). Имитирует GET /api/analysis/candidates:
 // ПВЗ, который перегружен больше чем в N% рабочих часов, или долго закрыт.
-import { getCell, getPvzList, isPvzClosed, workingHours } from '../store/mockDb.ts';
+import { getCell, getPvzList, isPvzClosed } from '../store/mockDb.ts';
 import { eachDate } from '../lib/dates.ts';
 import type { Pvz } from '../types.ts';
 
@@ -28,7 +28,7 @@ function candidateReason(pvz: Pvz): string | null {
   let openWithData = 0;
   let overloaded = 0;
   for (const date of dates) {
-    for (const hour of workingHours) {
+    for (let hour = 0; hour < 24; hour++) {
       const cell = getCell(pvz.id, date, hour);
       if (cell.closed || !cell.hasData) continue;
       openWithData++;

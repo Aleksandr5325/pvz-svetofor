@@ -1,4 +1,3 @@
-import { demoPvz } from '../data/pvz.ts';
 import { getPvzList } from '../store/mockDb.ts';
 import type { Pvz, User } from '../types.ts';
 
@@ -24,7 +23,7 @@ function waitForDemoResponse(signal?: AbortSignal): Promise<void> {
 // После согласования API заменяем источник данных здесь, не в компонентах.
 export async function getPvz(signal?: AbortSignal): Promise<Pvz[]> {
   await waitForDemoResponse(signal);
-  return demoPvz.map((item) => ({ ...item, coordinates: [...item.coordinates] }));
+  return getPvzList();
 }
 
 // IMITATION of the future GET /api/pvz?scope=role :

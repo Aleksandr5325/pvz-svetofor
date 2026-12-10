@@ -14,6 +14,14 @@ export const demoAccounts: Array<{
   pvzIds: string[];
 }> = [
   {
+    email: 'admin@pvz.demo',
+    password: 'admin123',
+    name: 'Демо-администратор',
+    role: 'admin',
+    region: null,
+    pvzIds: [],
+  },
+  {
     email: 'operator@pvz.demo',
     password: 'operator123',
     name: 'Анна Оператор',
@@ -107,6 +115,8 @@ export async function login(email: string, password: string): Promise<User> {
   if (!password) throw new Error('Введите пароль');
   if (password === 'bad') throw new Error('Неверные учётные данные');
   const user = resolveUser(email);
+  if (user.role === 'admin' && !demoAccounts.some(a => a.role === 'admin' && a.password === password))
+    throw new Error('Неверные учётные данные');
   sessionUser = user;
   sessionStart = Date.now();
   return user;
@@ -121,6 +131,7 @@ export async function finishInvite(
 ): Promise<User> {
   await delay(150);
   if (!token.trim()) throw new Error('Недействительная ссылка приглашения');
+  if (role === 'admin') throw new Error('Роль администратора нельзя выбрать при регистрации');
   if (!name.trim() || !email.trim()) throw new Error('Заполните имя и почту');
   const user: User = {
     id: `usr-${role}`,
