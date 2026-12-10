@@ -25,7 +25,7 @@ awk 'FNR > 1 && NF { count[FILENAME]++ } END { for (file in count) print count[f
 
 ## Подготовка стенда
 
-- В отдельной пустой PostgreSQL примените миграции. Создайте локальный `.env` по `.env.example`, задайте `TERMINAL_API_KEY` для эмулятора и оставьте `AUTH_COOKIE_SECURE=false` для HTTP на loopback. Запустите `make env-up`, `make migrate-up` и `make run` в отдельном терминале. Ожидаемый ответ `GET http://127.0.0.1:8081/health/ready` — 200.
+- Подготовьте отдельную пустую базу PostgreSQL. Создайте локальный `.env` по `.env.example`, задайте `TERMINAL_API_KEY` для эмулятора и оставьте `AUTH_COOKIE_SECURE=false` для HTTP на loopback. Выполните `make run` в отдельном терминале. Команда применит миграции и запустит бэкенд. Ожидаемый ответ `GET http://127.0.0.1:8081/health/ready` — 200.
 - Подготовьте [справочники T1](../testdata/t1/setup.sql), затем тестовые роли и второй ПВЗ по командам ниже. Для T2 используйте [инструкцию набора](../data/sample/README.md#подготовка-справочников). В свежем прогоне T1 сначала выполните импорт, затем снимайте отчёт. Для повторной проверки первого импорта используйте пустой стенд.
 - Веб запустите по [инструкции frontend](../frontend/README.md#запуск). Для локального входа в оболочку админки используйте `admin@pvz.demo` / `admin123`. В `#admin/api` войдите с серверным аккаунтом `admin@check.test` / `acceptance-local`. Для прямых запросов к Go используйте cookie из команд ниже.
 
