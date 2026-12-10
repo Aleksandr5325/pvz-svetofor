@@ -54,6 +54,34 @@ components:
           format: date-time
           example: "2026-07-01T18:24:00+03:00"
 
+    LoadAlert:
+      type: object
+      required:
+        - id
+        - pvz_id
+        - hour_start
+        - threshold
+        - created_at
+        - acknowledged_at
+        - acknowledged_by_user_id
+        - acknowledgement_comment
+        - reaction_seconds
+      properties:
+        id: {type: integer, format: int64, example: 42}
+        pvz_id: {type: string, example: PVZ-101}
+        hour_start: {type: string, format: date-time, example: "2026-07-06T19:00:00+03:00"}
+        threshold: {type: integer, enum: [90, 100], example: 100}
+        created_at: {type: string, format: date-time, example: "2026-07-06T19:12:00+03:00"}
+        acknowledged_at: {type: string, format: date-time, nullable: true}
+        acknowledged_by_user_id: {type: integer, format: int64, nullable: true}
+        acknowledgement_comment: {type: string, nullable: true}
+        reaction_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: Секунды от создания оповещения до первой отметки. До отметки поле равно null.
+
     Region:
       type: object
       required: [id, name, timezone]
@@ -637,6 +665,72 @@ paths:
         '413': {description: Тело запроса превышает 8 КиБ}
         '415': {description: Ожидается application/json}
         '500': {description: Не удалось сохранить меру}
+
+  /notifications:
+    servers:
+      - url: http://127.0.0.1:8081
+    get:
+      summary: Получить журнал оповещений
+      description: Активный супервайзер получает оповещения ПВЗ своего региона от новых к старым.
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          description: Журнал оповещений. Если оповещений нет, возвращается пустой массив.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoadAlert'
+        '401': {description: Нет действующей сессии}
+        '403': {description: Журнал доступен супервайзеру с закреплённым регионом}
+        '500': {description: Не удалось прочитать журнал}
+
+  /notifications/{id}/ack:
+    servers:
+      - url: http://127.0.0.1:8081
+    post:
+      summary: Отметить оповещение как обработанное
+      description: Супервайзер может отметить оповещение своего региона. Повторный запрос возвращает первую отметку с исходным временем, автором и комментарием.
+      security:
+        - SessionAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1, example: 42}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              additionalProperties: false
+              properties:
+                comment:
+                  type: string
+                  description: От 1 до 500 символов после удаления пробельных символов по краям.
+                  example: Позвали второго оператора
+      responses:
+        '200':
+          description: Оповещение с сохранённой отметкой и временем реакции
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoadAlert'
+        '400': {description: Некорректный ID или тело запроса, включая тело больше 8 КиБ}
+        '401': {description: Нет действующей сессии}
+        '403': {description: Отметка доступна супервайзеру с закреплённым регионом}
+        '404':
+          description: Оповещение отсутствует или находится в другом регионе. Код ALERT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415': {description: Ожидается application/json}
+        '500': {description: Не удалось сохранить отметку}
 
   /sync/1c/operations:
     get:
