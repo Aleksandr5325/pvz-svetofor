@@ -71,7 +71,11 @@ async function send(args) {
   if (ids.size !== events.length || [...ids].some(id => typeof id !== 'string' || !id.trim()))
     throw new Error('У каждого события должен быть собственный op_id.')
 
-  const { results } = await post(values.url, key, body)
+  await deliver(values.url, key, body, ids)
+}
+
+async function deliver(url, key, body, ids) {
+  const { results } = await post(url, key, body)
   const totals = { accepted: 0, duplicate: 0, rejected: 0 }
   if (!Array.isArray(results)) throw new Error('В ответе нет списка результатов.')
   for (const result of results) {
@@ -85,10 +89,44 @@ async function send(args) {
   if (totals.rejected) process.exitCode = 1
 }
 
+async function live(args) {
+  const { values } = parseArgs({ args, options: {
+    normal: { type: 'string', default: 'DEMO-001' },
+    busy: { type: 'string', default: 'DEMO-002' },
+    url: { type: 'string', default: 'http://127.0.0.1:8081/operations/events' }
+  } })
+  const key = process.env.TERMINAL_API_KEY
+  if (!key) throw new Error('Задайте TERMINAL_API_KEY, совпадающий с ключом бэкенда.')
+  if (!values.normal.trim() || !values.busy.trim() || values.normal.trim() === values.busy.trim())
+    throw new Error('Укажите два разных кода ПВЗ.')
+  console.log('Эмулятор запущен. Для остановки нажмите Ctrl+C.')
+  let tick = 0
+  while (true) {
+    const points = tick % 12 === 0 ? [values.normal, values.busy] : [values.busy]
+    const events = points.map(code => ({
+      op_id: randomUUID(), pvz_id: code.trim(), ts: new Date().toISOString(),
+      type: types[tick % types.length]
+    }))
+    const body = JSON.stringify({ events })
+    while (true) {
+      try {
+        await deliver(values.url, key, body, new Set(events.map(event => event.op_id)))
+        break
+      } catch (error) {
+        console.error(error.message, 'Повтор того же пакета через 5 секунд.')
+        await delay(5000)
+      }
+    }
+    tick++
+    await delay(5000)
+  }
+}
+
 try {
   const [command, ...args] = process.argv.slice(2)
   if (command === 'generate') await generate(args)
   else if (command === 'send') await send(args)
+  else if (command === 'live') await live(args)
   else throw new Error('Команды: generate --pvz КОД [--file файл] или send [--file файл].')
 } catch (error) {
   console.error(error.code === 'EEXIST' ? 'Файл уже существует. Для нового пакета укажите другое имя.' : error.message)
