@@ -25,7 +25,7 @@
         <mxCell id="uc3_s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Закрыть оповещение и учесть время реакции в KPI" vertex="1">
           <mxGeometry height="80" width="240" x="860" y="530" as="geometry" />
         </mxCell>
-        <mxCell id="uc3_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Зафиксировать просрочку реакции" vertex="1">
+        <mxCell id="uc3_s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Поставить в очередь напоминание" vertex="1">
           <mxGeometry height="80" width="240" x="860" y="650" as="geometry" />
         </mxCell>
         <mxCell id="uc3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="UC_3. Обработать оповещение о перегрузке" vertex="1">
@@ -94,7 +94,7 @@
         <mxCell id="e5" edge="1" parent="1" source="uc3" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc3_s0" value="«include»">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" edge="1" parent="1" source="uc3_s1" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc3" value="«extend»&lt;br&gt;[не обработано за 15 минут]">
+        <mxCell id="e6" edge="1" parent="1" source="uc3_s1" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc3" value="«extend»&lt;br&gt;[через 24 часа нет отметки]">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e7" edge="1" parent="1" source="uc9" style="endArrow=open;endFill=0;endSize=10;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" target="uc9_s0" value="«include»">

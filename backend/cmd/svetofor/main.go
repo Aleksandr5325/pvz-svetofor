@@ -15,12 +15,14 @@ import (
 
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/httpserver"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/logger"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/mailer"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/middleware"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/postgres"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/alerts"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/mailqueue"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/overload"
 )
@@ -64,6 +66,17 @@ func run() error {
 		secureCookie, err = strconv.ParseBool(value)
 		if err != nil {
 			return fmt.Errorf("parse AUTH_COOKIE_SECURE: %w", err)
+		}
+	}
+
+	alertReminderAfter := 24 * time.Hour
+	if value := os.Getenv("ALERT_REMINDER_AFTER"); value != "" {
+		alertReminderAfter, err = time.ParseDuration(value)
+		if err != nil {
+			return fmt.Errorf("parse ALERT_REMINDER_AFTER: %w", err)
+		}
+		if alertReminderAfter <= 0 {
+			return fmt.Errorf("ALERT_REMINDER_AFTER must be positive")
 		}
 	}
 
@@ -128,12 +141,33 @@ func run() error {
 	alertsDone := make(chan struct{})
 	go func() {
 		defer close(alertsDone)
-		alertsService.Run(alertsCtx, log)
+		alertsService.Run(alertsCtx, log, alertReminderAfter)
 	}()
 	defer func() {
 		cancelAlerts()
 		<-alertsDone
 	}()
+
+	smtpAddr := os.Getenv("SMTP_ADDR")
+	smtpFrom := os.Getenv("SMTP_FROM")
+	if smtpAddr != "" || smtpFrom != "" {
+		sender, err := mailer.NewSMTPSender(smtpAddr, smtpFrom)
+		if err != nil {
+			return err
+		}
+
+		emailRepository := mailqueue.NewRepository(pool)
+		emailCtx, cancelEmail := context.WithCancel(ctx)
+		emailDone := make(chan struct{})
+		go func() {
+			defer close(emailDone)
+			mailqueue.Run(emailCtx, log, emailRepository, sender, moscow)
+		}()
+		defer func() {
+			cancelEmail()
+			<-emailDone
+		}()
+	}
 
 	operationsRepo := operations.NewRepository(pool)
 	operationsService := operations.NewService(operationsRepo)

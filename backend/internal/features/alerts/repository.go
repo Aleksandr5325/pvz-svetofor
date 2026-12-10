@@ -26,10 +26,22 @@ func (r *Repository) Create(
 	ctx context.Context, pvzCode string, hourStart time.Time, threshold int16,
 ) (int64, bool, error) {
 	const query = `
-		INSERT INTO load_alerts (pvz_code, hour_start, threshold)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (pvz_code, hour_start, threshold) DO NOTHING
-		RETURNING id
+		WITH new_alert AS (
+			INSERT INTO load_alerts (pvz_code, hour_start, threshold)
+			VALUES ($1, $2, $3)
+			ON CONFLICT (pvz_code, hour_start, threshold) DO NOTHING
+			RETURNING id, pvz_code, threshold
+		), queued_emails AS (
+			INSERT INTO email_jobs (alert_id, recipient_email, kind)
+			SELECT a.id, u.email, 'overload'
+			FROM new_alert AS a
+			JOIN pvz AS p ON p.code = a.pvz_code
+			JOIN users AS u ON u.region_code = p.region_code
+			WHERE a.threshold = 100
+				AND u.role = 'supervisor'
+				AND u.is_active
+		)
+		SELECT id FROM new_alert
 	`
 
 	var id int64
@@ -153,4 +165,33 @@ func (r *Repository) Acknowledge(
 		return Alert{}, false, fmt.Errorf("read acknowledged alert: %w", err)
 	}
 	return item, true, nil
+}
+
+// enqueueDueReminders ставит в очередь напоминания для оповещений без отметки.
+func (r *Repository) enqueueDueReminders(ctx context.Context, cutoff time.Time) error {
+	const query = `
+		INSERT INTO email_jobs (alert_id, recipient_email, kind)
+		SELECT a.id, u.email, 'reaction_overdue'
+		FROM load_alerts AS a
+		JOIN pvz AS p ON p.code = a.pvz_code
+		JOIN users AS u ON u.region_code = p.region_code
+		WHERE a.created_at <= $1
+			AND a.acknowledged_at IS NULL
+			AND u.role = 'supervisor'
+			AND u.is_active
+			AND NOT EXISTS (
+				SELECT 1
+				FROM email_jobs AS j
+				WHERE j.alert_id = a.id
+					AND j.recipient_email = u.email
+					AND j.kind = 'reaction_overdue'
+			)
+		FOR NO KEY UPDATE OF a SKIP LOCKED
+		ON CONFLICT (alert_id, recipient_email, kind) DO NOTHING
+	`
+
+	if _, err := r.pool.Exec(ctx, query, cutoff); err != nil {
+		return fmt.Errorf("enqueue alert reminders: %w", err)
+	}
+	return nil
 }
