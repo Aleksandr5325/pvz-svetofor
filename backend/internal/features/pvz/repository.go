@@ -67,8 +67,8 @@ var ErrPointRegionNotFound = errors.New("region not found")
 func (r *Repository) Create(ctx context.Context, point Point) (Point, error) {
 	const query = `
 		WITH created AS (
-			INSERT INTO pvz (code, name, address, region_code, opened_on, closed_on)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			INSERT INTO pvz (code, name, address, region_code, opened_on, closed_on, latitude, longitude)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (code) DO NOTHING
 			RETURNING code, name, address, region_code, latitude, longitude, opened_on, closed_on
 		)
@@ -80,7 +80,7 @@ func (r *Repository) Create(ctx context.Context, point Point) (Point, error) {
 
 	var created Point
 	err := r.pool.QueryRow(ctx, query,
-		point.Code, point.Name, point.Address, point.RegionCode, point.OpenedOn, point.ClosedOn,
+		point.Code, point.Name, point.Address, point.RegionCode, point.OpenedOn, point.ClosedOn, point.Latitude, point.Longitude,
 	).Scan(
 		&created.Code, &created.Name, &created.Address, &created.RegionCode, &created.RegionName,
 		&created.Latitude, &created.Longitude, &created.OpenedOn, &created.ClosedOn,
@@ -100,6 +100,23 @@ func (r *Repository) Create(ctx context.Context, point Point) (Point, error) {
 
 // ErrPointNotFound означает, что ПВЗ с таким кодом отсутствует.
 var ErrPointNotFound = errors.New("PVZ not found")
+
+// UpdateCoordinates обновляет широту и долготу существующего ПВЗ.
+func (r *Repository) UpdateCoordinates(ctx context.Context, pvzCode string, longitude, latitude float64) error {
+	const query = `
+		UPDATE pvz
+		SET longitude = $2, latitude = $3
+		WHERE code = $1
+	`
+	tag, err := r.pool.Exec(ctx, query, pvzCode, longitude, latitude)
+	if err != nil {
+		return fmt.Errorf("update PVZ coordinates: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrPointNotFound
+	}
+	return nil
+}
 
 // GetSchedule возвращает расписание с понедельника по воскресенье.
 func (r *Repository) GetSchedule(ctx context.Context, pvzCode string) (Schedule, error) {

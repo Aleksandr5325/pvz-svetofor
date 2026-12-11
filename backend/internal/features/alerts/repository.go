@@ -175,7 +175,8 @@ func (r *Repository) enqueueDueReminders(ctx context.Context, cutoff time.Time) 
 		FROM load_alerts AS a
 		JOIN pvz AS p ON p.code = a.pvz_code
 		JOIN users AS u ON u.region_code = p.region_code
-		WHERE a.created_at <= $1
+		WHERE a.threshold = 100
+			AND a.created_at <= $1
 			AND a.acknowledged_at IS NULL
 			AND u.role = 'supervisor'
 			AND u.is_active

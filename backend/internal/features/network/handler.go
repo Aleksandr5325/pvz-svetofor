@@ -6,8 +6,10 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"time"
 
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
 )
 
 // updateRadiusRequest содержит новый радиус в метрах.
@@ -24,7 +26,7 @@ func GetSettingsHandler(service *Service) func(http.ResponseWriter, *http.Reques
 			return
 		}
 
-		writeJSON(w, http.StatusOK, map[string]int{"radius_meters": settings.RadiusMeters})
+		writeJSON(w, http.StatusOK, settings)
 	}
 }
 
@@ -37,17 +39,8 @@ func UpdateRadiusHandler(service *Service) func(http.ResponseWriter, *http.Reque
 			return
 		}
 
-		r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
-		decoder := json.NewDecoder(r.Body)
-		decoder.DisallowUnknownFields()
-
 		var request updateRadiusRequest
-		if err := decoder.Decode(&request); err != nil {
-			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid JSON body")
-			return
-		}
-		if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
-			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "expected a single JSON object")
+		if !decodeSettingsJSON(w, r, &request) {
 			return
 		}
 
@@ -60,9 +53,87 @@ func UpdateRadiusHandler(service *Service) func(http.ResponseWriter, *http.Reque
 		case err != nil:
 			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to update network radius")
 		default:
-			writeJSON(w, http.StatusOK, map[string]int{"radius_meters": settings.RadiusMeters})
+			writeJSON(w, http.StatusOK, settings)
 		}
 	}
+}
+
+// updateAnalysisThresholdsRequest содержит два обязательных порога в процентах.
+type updateAnalysisThresholdsRequest struct {
+	LowLoadPercent    *int `json:"low_load_percent"`
+	MinOverlapPercent *int `json:"min_overlap_percent"`
+}
+
+// UpdateAnalysisThresholdsHandler сохраняет пороги анализа.
+func UpdateAnalysisThresholdsHandler(service *Service) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		var request updateAnalysisThresholdsRequest
+		if !decodeSettingsJSON(w, r, &request) {
+			return
+		}
+		if request.LowLoadPercent == nil || request.MinOverlapPercent == nil {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "both analysis thresholds are required")
+			return
+		}
+
+		settings, err := service.UpdateAnalysisThresholds(r.Context(), user, *request.LowLoadPercent, *request.MinOverlapPercent)
+		switch {
+		case errors.Is(err, ErrSettingsForbidden):
+			writeError(w, http.StatusForbidden, "FORBIDDEN", err.Error())
+		case errors.Is(err, ErrInvalidAnalysisThresholds):
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+		case err != nil:
+			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to update network analysis thresholds")
+		default:
+			writeJSON(w, http.StatusOK, settings)
+		}
+	}
+}
+
+// AnalyzeHandler возвращает кандидатов анализа за выбранные даты.
+func AnalyzeHandler(service *Service, location *time.Location) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		query := r.URL.Query()
+		from, to, err := load.ParseReportPeriod(query.Get("from"), query.Get("to"), location)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+			return
+		}
+
+		result, err := service.Analyze(r.Context(), user, from, to)
+		switch {
+		case errors.Is(err, ErrAnalysisForbidden):
+			writeError(w, http.StatusForbidden, "FORBIDDEN", err.Error())
+		case err != nil:
+			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to analyze PVZ network")
+		default:
+			writeJSON(w, http.StatusOK, result)
+		}
+	}
+}
+
+// decodeSettingsJSON читает один JSON-объект настроек в переданную структуру.
+func decodeSettingsJSON(w http.ResponseWriter, r *http.Request, target any) bool {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "expected application/json")
+		return false
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(target); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid JSON body")
+		return false
+	}
+	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+		writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "expected a single JSON object")
+		return false
+	}
+
+	return true
 }
 
 // writeError отправляет ошибку в общем формате API.
