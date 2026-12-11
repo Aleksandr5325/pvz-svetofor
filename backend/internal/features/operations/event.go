@@ -12,3 +12,12 @@ type Event struct {
 	IsCancelled     bool
 	CreatedByUserID *int64
 }
+
+// SyncEvent описывает операцию в ответе для 1С.
+type SyncEvent struct {
+	OperationID string    `json:"op_id"`
+	PVZID       string    `json:"pvz_id"`
+	Timestamp   time.Time `json:"ts"`
+	Type        string    `json:"type"`
+	IsCancelled bool      `json:"is_cancelled"`
+}

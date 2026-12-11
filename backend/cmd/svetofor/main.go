@@ -226,9 +226,19 @@ func run() error {
 
 	operationsRepo := operations.NewRepository(pool)
 	operationsService := operations.NewService(operationsRepo)
+	terminalKey := os.Getenv("TERMINAL_API_KEY")
+	oneCKey := os.Getenv("ONEC_API_KEY")
+	if oneCKey != "" && oneCKey == terminalKey {
+		return fmt.Errorf("ONEC_API_KEY must differ from TERMINAL_API_KEY")
+	}
+
 	mux.HandleFunc(
 		"POST /operations/events",
-		operations.IngestBatchHandler(operationsService, os.Getenv("TERMINAL_API_KEY")),
+		operations.IngestBatchHandler(operationsService, terminalKey),
+	)
+	mux.HandleFunc(
+		"GET /api/v1/sync/1c/operations",
+		operations.SyncOperationsHandler(operationsService, oneCKey),
 	)
 
 	mux.HandleFunc(
