@@ -208,3 +208,28 @@ func enqueueLoadAlertCheck(ctx context.Context, tx pgx.Tx, event Event) error {
 	}
 	return nil
 }
+
+// ListForSync возвращает операции, изменившиеся с указанного момента.
+func (r *Repository) ListForSync(ctx context.Context, updatedSince time.Time, pvzCode string) ([]SyncEvent, error) {
+	const query = `
+		SELECT op_id, pvz_code, occurred_at, operation_type, is_cancelled
+		FROM operations
+		WHERE updated_at >= $1
+		  AND ($2::text = '' OR pvz_code = $2)
+		ORDER BY updated_at, op_id
+	`
+
+	rows, err := r.pool.Query(ctx, query, updatedSince, pvzCode)
+	if err != nil {
+		return nil, fmt.Errorf("query operations for 1C: %w", err)
+	}
+
+	events, err := pgx.CollectRows(rows, pgx.RowToStructByPos[SyncEvent])
+	if err != nil {
+		return nil, fmt.Errorf("read operations for 1C: %w", err)
+	}
+	for i := range events {
+		events[i].Timestamp = events[i].Timestamp.UTC()
+	}
+	return events, nil
+}

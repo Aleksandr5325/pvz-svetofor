@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"io"
 	"mime"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
@@ -216,4 +218,66 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+// SyncOperationsHandler отдаёт операции клиенту 1С с отдельным API-ключом.
+func SyncOperationsHandler(service *Service, apiKey string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		providedKey := r.Header.Get("X-API-Key")
+		if apiKey == "" || subtle.ConstantTimeCompare([]byte(providedKey), []byte(apiKey)) != 1 {
+			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "invalid or missing API key")
+			return
+		}
+
+		query := r.URL.Query()
+		updatedSince, err := time.Parse(time.RFC3339, query.Get("updated_since"))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "updated_since must be an RFC3339 timestamp")
+			return
+		}
+
+		format := query.Get("format")
+		if format != "" && format != "json" && format != "csv" {
+			writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", "format must be json or csv")
+			return
+		}
+
+		events, err := service.ListForSync(r.Context(), updatedSince, query.Get("pvz_id"))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to list operations for 1C")
+			return
+		}
+
+		w.Header().Set("Cache-Control", "no-store")
+		if format == "csv" {
+			writeSyncCSV(w, events)
+			return
+		}
+		writeJSON(w, http.StatusOK, events)
+	}
+}
+
+// writeSyncCSV формирует CSV исходных операций для ручной загрузки в 1С.
+func writeSyncCSV(w http.ResponseWriter, events []SyncEvent) {
+	records := make([][]string, 0, len(events)+1)
+	records = append(records, []string{"op_id", "pvz_id", "ts", "type", "is_cancelled"})
+	for _, event := range events {
+		records = append(records, []string{
+			event.OperationID,
+			event.PVZID,
+			event.Timestamp.Format(time.RFC3339Nano),
+			event.Type,
+			strconv.FormatBool(event.IsCancelled),
+		})
+	}
+
+	var body bytes.Buffer
+	if err := csv.NewWriter(&body).WriteAll(records); err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to encode operations CSV")
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="operations-1c.csv"`)
+	_, _ = w.Write(body.Bytes())
 }

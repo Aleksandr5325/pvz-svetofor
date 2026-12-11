@@ -158,3 +158,8 @@ func (s *Service) ImportCSV(
 ) ([]csvOperationResult, error) {
 	return s.repository.ImportCSV(ctx, rows, userID, fileHash)
 }
+
+// ListForSync читает новые и изменённые операции для 1С.
+func (s *Service) ListForSync(ctx context.Context, updatedSince time.Time, pvzCode string) ([]SyncEvent, error) {
+	return s.repository.ListForSync(ctx, updatedSince, pvzCode)
+}
