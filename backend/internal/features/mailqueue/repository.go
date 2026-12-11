@@ -53,6 +53,7 @@ func (r *Repository) processNext(
 		LEFT JOIN load_alerts AS a ON a.id = j.alert_id
 		LEFT JOIN user_invitations AS i ON i.id = j.invitation_id
 		WHERE j.sent_at IS NULL AND j.cancelled_at IS NULL
+		AND (j.kind <> 'reaction_overdue' OR a.threshold = 100)
 		AND (j.next_attempt_at <= now() OR i.used_at IS NOT NULL OR i.expires_at <= now())
 		ORDER BY j.next_attempt_at, j.id
 		LIMIT 1
