@@ -58,11 +58,12 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 // createPointRequest содержит данные новой точки из админки.
 type createPointRequest struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Address  string `json:"address"`
-	RegionID string `json:"region_id"`
-	IsActive *bool  `json:"is_active"`
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	Address     string     `json:"address"`
+	RegionID    string     `json:"region_id"`
+	IsActive    *bool      `json:"is_active"`
+	Coordinates []*float64 `json:"coordinates"`
 }
 
 // CreateHandler создаёт ПВЗ через серверную админку.
@@ -88,13 +89,22 @@ func CreateHandler(service *Service) func(http.ResponseWriter, *http.Request, au
 			return
 		}
 
-		point, err := service.Create(r.Context(), user, Point{
+		input := Point{
 			Code: request.ID, Name: request.Name, Address: request.Address, RegionCode: request.RegionID,
-		}, *request.IsActive, time.Now())
+		}
+		if coordinates := request.Coordinates; coordinates != nil {
+			if len(coordinates) != 2 || coordinates[0] == nil || coordinates[1] == nil {
+				writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", ErrInvalidCoordinates.Error())
+				return
+			}
+			input.Longitude, input.Latitude = coordinates[0], coordinates[1]
+		}
+
+		point, err := service.Create(r.Context(), user, input, *request.IsActive, time.Now())
 		switch {
 		case errors.Is(err, auth.ErrPVZAccessDenied):
 			writePointError(w, http.StatusForbidden, "FORBIDDEN", "only an active admin can create PVZ")
-		case errors.Is(err, ErrInvalidPoint), errors.Is(err, ErrPointRegionNotFound):
+		case errors.Is(err, ErrInvalidPoint), errors.Is(err, ErrPointRegionNotFound), errors.Is(err, ErrInvalidCoordinates):
 			writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
 		case errors.Is(err, ErrPointExists):
 			writePointError(w, http.StatusConflict, "PVZ_EXISTS", err.Error())
@@ -102,6 +112,57 @@ func CreateHandler(service *Service) func(http.ResponseWriter, *http.Request, au
 			writePointError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to create PVZ")
 		default:
 			writeJSON(w, http.StatusCreated, newPointResponse(point))
+		}
+	}
+}
+
+// UpdateCoordinatesHandler сохраняет координаты существующего ПВЗ.
+func UpdateCoordinatesHandler(service *Service) func(http.ResponseWriter, *http.Request, auth.User) {
+	return func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writePointError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "expected application/json")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+
+		var request struct {
+			Coordinates []*float64 `json:"coordinates"`
+		}
+		if err := decoder.Decode(&request); err != nil {
+			writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", "invalid JSON body")
+			return
+		}
+		if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+			writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", "expected a single JSON object")
+			return
+		}
+
+		coordinates := request.Coordinates
+		if len(coordinates) != 2 || coordinates[0] == nil || coordinates[1] == nil {
+			writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", ErrInvalidCoordinates.Error())
+			return
+		}
+
+		pvzCode := r.PathValue("pvz_id")
+		longitude, latitude := *coordinates[0], *coordinates[1]
+		err = service.UpdateCoordinates(r.Context(), user, pvzCode, longitude, latitude)
+		switch {
+		case errors.Is(err, auth.ErrPVZAccessDenied):
+			writePointError(w, http.StatusForbidden, "FORBIDDEN", "only an active admin can update PVZ coordinates")
+		case errors.Is(err, ErrInvalidCoordinates):
+			writePointError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+		case errors.Is(err, ErrPointNotFound):
+			writePointError(w, http.StatusNotFound, "PVZ_NOT_FOUND", err.Error())
+		case err != nil:
+			writePointError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to update PVZ coordinates")
+		default:
+			writeJSON(w, http.StatusOK, map[string]any{
+				"pvz_id": pvzCode, "coordinates": [2]float64{longitude, latitude},
+			})
 		}
 	}
 }

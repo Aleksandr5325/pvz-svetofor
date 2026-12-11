@@ -152,13 +152,14 @@ func run() error {
 	mux.HandleFunc("GET /pvz", listPVZ)
 	mux.HandleFunc("GET /api/v1/pvz", listPVZ)
 	mux.HandleFunc("POST /api/v1/pvz", auth.RequireUser(authService, pvz.CreateHandler(pvzService)))
+	mux.HandleFunc("PUT /api/v1/pvz/{pvz_id}/coordinates", auth.RequireUser(authService, pvz.UpdateCoordinatesHandler(pvzService)))
 	mux.HandleFunc("GET /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.GetScheduleHandler(pvzService)))
 	mux.HandleFunc("PUT /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.SaveScheduleHandler(pvzService)))
 	mux.HandleFunc("GET /api/v1/pvz/{pvz_id}/capacity", auth.RequireUser(authService, pvz.ListCapacityHandler(pvzService)))
 	mux.HandleFunc("POST /api/v1/pvz/{pvz_id}/capacity", auth.RequireUser(authService, pvz.AddCapacityHandler(pvzService)))
 
 	networkRepository := network.NewRepository(pool)
-	networkService := network.NewService(networkRepository)
+	networkService := network.NewService(networkRepository, pvzRepository, loadService)
 	mux.HandleFunc(
 		"GET /api/v1/network/settings",
 		auth.RequireUser(authService, network.GetSettingsHandler(networkService)),
@@ -166,6 +167,14 @@ func run() error {
 	mux.HandleFunc(
 		"PUT /api/v1/network/settings/radius",
 		auth.RequireUser(authService, network.UpdateRadiusHandler(networkService)),
+	)
+	mux.HandleFunc(
+		"PUT /api/v1/network/settings/analysis",
+		auth.RequireUser(authService, network.UpdateAnalysisThresholdsHandler(networkService)),
+	)
+	mux.HandleFunc(
+		"GET /api/v1/analysis/candidates",
+		auth.RequireUser(authService, network.AnalyzeHandler(networkService, moscow)),
 	)
 
 	overloadRepository := overload.NewRepository(pool)

@@ -11,8 +11,8 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/auth"
 )
 
-// parseReportPeriod преобразует даты отчёта в интервал [from, to)
-func parseReportPeriod(
+// ParseReportPeriod преобразует даты отчёта в интервал [from, to)
+func ParseReportPeriod(
 	fromDate, toDate string, location *time.Location,
 ) (time.Time, time.Time, error) {
 	from, err := time.ParseInLocation(time.DateOnly, fromDate, location)
@@ -75,7 +75,7 @@ func ReportHandler(
 		query := r.URL.Query()
 		pvzCode := query.Get("pvz_id")
 
-		from, to, err := parseReportPeriod(query.Get("from"), query.Get("to"), location)
+		from, to, err := ParseReportPeriod(query.Get("from"), query.Get("to"), location)
 		if err != nil {
 			writeReportError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
 			return

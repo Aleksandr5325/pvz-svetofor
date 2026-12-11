@@ -72,6 +72,9 @@ func (s *Service) List(ctx context.Context, user auth.User, regionCode string, a
 	return result, nil
 }
 
+// ErrInvalidCoordinates означает, что координаты неполные или выходят за допустимые границы.
+var ErrInvalidCoordinates = errors.New("coordinates must contain longitude [-180, 180] and latitude [-90, 90]")
+
 // ErrInvalidPoint означает, что параметры нового ПВЗ не прошли проверку.
 var ErrInvalidPoint = errors.New("valid id, name, address and region_id are required")
 
@@ -104,6 +107,9 @@ func (s *Service) Create(ctx context.Context, user auth.User, point Point, isAct
 	if !pointCodePattern.MatchString(point.Code) || point.Name == "" || point.Address == "" || point.RegionCode == "" {
 		return PointStatus{}, ErrInvalidPoint
 	}
+	if !validCoordinates(point.Longitude, point.Latitude) {
+		return PointStatus{}, ErrInvalidCoordinates
+	}
 
 	year, month, day := at.In(s.location).Date()
 	point.OpenedOn = time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
@@ -117,6 +123,26 @@ func (s *Service) Create(ctx context.Context, user auth.User, point Point, isAct
 		return PointStatus{}, err
 	}
 	return PointStatus{Point: created, IsActive: isActive}, nil
+}
+
+// UpdateCoordinates проверяет права администратора и сохраняет координаты ПВЗ.
+func (s *Service) UpdateCoordinates(ctx context.Context, user auth.User, pvzCode string, longitude, latitude float64) error {
+	if !user.IsActive || user.Role != "admin" {
+		return auth.ErrPVZAccessDenied
+	}
+	if !validCoordinates(&longitude, &latitude) {
+		return ErrInvalidCoordinates
+	}
+
+	return s.repository.UpdateCoordinates(ctx, pvzCode, longitude, latitude)
+}
+
+// validCoordinates проверяет допустимые границы широты и долготы или отсутствие пары.
+func validCoordinates(longitude, latitude *float64) bool {
+	if longitude == nil || latitude == nil {
+		return longitude == nil && latitude == nil
+	}
+	return *longitude >= -180 && *longitude <= 180 && *latitude >= -90 && *latitude <= 90
 }
 
 // ErrInvalidSchedule означает некорректный день, повтор дня или неверный интервал.
