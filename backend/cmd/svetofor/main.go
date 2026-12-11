@@ -99,6 +99,10 @@ func run() error {
 	var inviteWebURL *url.URL
 	if key := os.Getenv("INVITE_MAIL_KEY"); key != "" {
 		inviteTokenCipher, err = mailer.NewInviteTokenCipher(key)
+		if err != nil {
+			return err
+		}
+
 		webAddress := os.Getenv("INVITE_WEB_URL")
 		if webAddress == "" {
 			webAddress = "http://127.0.0.1:5173/"
@@ -108,9 +112,6 @@ func run() error {
 			(inviteWebURL.Scheme != "http" && inviteWebURL.Scheme != "https") ||
 			inviteWebURL.Fragment != "" || inviteWebURL.RawQuery != "" {
 			return fmt.Errorf("INVITE_WEB_URL must be an absolute HTTP or HTTPS URL without user info, query or fragment")
-		}
-		if err != nil {
-			return err
 		}
 	}
 
