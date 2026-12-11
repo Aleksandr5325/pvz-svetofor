@@ -7,9 +7,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/mail"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/core/mailer"
 )
 
 // ErrInvalidCredentials означает, что по этим данным войти нельзя.
@@ -21,14 +26,15 @@ var ErrInvalidSession = errors.New("invalid or expired session")
 // ErrPVZAccessDenied означает, что сотруднику недоступны данные ПВЗ.
 var ErrPVZAccessDenied = errors.New("PVZ access denied")
 
-// Service проверяет учётные данные сотрудника.
+// Service проверяет учётные данные и управляет приглашениями.
 type Service struct {
-	repository *Repository
+	repository        *Repository
+	inviteTokenCipher *mailer.InviteTokenCipher
 }
 
-// NewService создаёт сервис входа.
-func NewService(repository *Repository) *Service {
-	return &Service{repository: repository}
+// NewService создаёт сервис входа и приглашений.
+func NewService(repository *Repository, inviteTokenCipher *mailer.InviteTokenCipher) *Service {
+	return &Service{repository: repository, inviteTokenCipher: inviteTokenCipher}
 }
 
 // Authenticate возвращает активного пользователя при верном пароле.
@@ -159,4 +165,108 @@ func (s *Service) VisiblePVZCodes(
 	}
 
 	return s.repository.listPVZCodes(ctx, pvzCode, regionCode)
+}
+
+// ErrInvitationForbidden означает, что приглашение может выпускать только активный администратор.
+var ErrInvitationForbidden = errors.New("only an active admin can issue invitations")
+
+// ErrInvalidInvitationDetails означает, что email, роль или привязка указаны неверно.
+var ErrInvalidInvitationDetails = errors.New("invalid email, role or access scope")
+
+// ErrInvitationEmailTaken означает, что этот email уже принадлежит пользователю.
+var ErrInvitationEmailTaken = errors.New("email already registered")
+
+// ErrInvalidRegistration означает, что имя или пароль не прошли проверку.
+var ErrInvalidRegistration = errors.New("name is required and password must contain at least 8 characters and at most 72 bytes")
+
+// IssuedInvitation содержит код и данные, которые нужны после выпуска приглашения.
+type IssuedInvitation struct {
+	ID        int64
+	Token     string
+	ExpiresAt time.Time
+}
+
+// IssueInvitation проверяет права администратора и выпускает код на 24 часа.
+func (s *Service) IssueInvitation(
+	ctx context.Context, actor User, invitation Invitation,
+) (IssuedInvitation, error) {
+	if !actor.IsActive || actor.Role != "admin" {
+		return IssuedInvitation{}, ErrInvitationForbidden
+	}
+
+	invitation.Email = strings.ToLower(strings.TrimSpace(invitation.Email))
+	address, err := mail.ParseAddress(invitation.Email)
+	if err != nil || address.Address != invitation.Email || !validInvitationScope(invitation) {
+		return IssuedInvitation{}, ErrInvalidInvitationDetails
+	}
+
+	_, found, err := s.repository.FindByEmail(ctx, invitation.Email)
+	if err != nil {
+		return IssuedInvitation{}, err
+	}
+	if found {
+		return IssuedInvitation{}, ErrInvitationEmailTaken
+	}
+
+	var randomBytes [32]byte
+	rand.Read(randomBytes[:])
+	token := base64.RawURLEncoding.EncodeToString(randomBytes[:])
+	tokenHash := sha256.Sum256([]byte(token))
+	invitation.ExpiresAt = time.Now().Add(24 * time.Hour)
+
+	var encryptedToken []byte
+	if s.inviteTokenCipher != nil {
+		encryptedToken = s.inviteTokenCipher.Seal(token, invitation.Email)
+	}
+
+	id, err := s.repository.CreateInvitation(ctx, invitation, tokenHash[:], actor.ID, encryptedToken)
+	if err != nil {
+		return IssuedInvitation{}, err
+	}
+
+	return IssuedInvitation{ID: id, Token: token, ExpiresAt: invitation.ExpiresAt}, nil
+}
+
+// RegisterByInvitation проверяет код и создаёт сотрудника с хэшем пароля.
+func (s *Service) RegisterByInvitation(
+	ctx context.Context, token, fullName, password string,
+) (int64, error) {
+	if len(token) != base64.RawURLEncoding.EncodedLen(32) {
+		return 0, ErrInvalidInvitation
+	}
+
+	fullName = strings.TrimSpace(fullName)
+	if fullName == "" || utf8.RuneCountInString(password) < 8 || len(password) > 72 {
+		return 0, ErrInvalidRegistration
+	}
+
+	tokenHash := sha256.Sum256([]byte(token))
+	active, err := s.repository.isInvitationActive(ctx, tokenHash[:])
+	if err != nil {
+		return 0, err
+	}
+	if !active {
+		return 0, ErrInvalidInvitation
+	}
+
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return 0, fmt.Errorf("hash registration password: %w", err)
+	}
+
+	return s.repository.AcceptInvitation(ctx, tokenHash[:], fullName, string(passwordHash))
+}
+
+// validInvitationScope проверяет сочетание роли и области доступа.
+func validInvitationScope(invitation Invitation) bool {
+	switch invitation.Role {
+	case "operator":
+		return invitation.PVZCode != nil && *invitation.PVZCode != "" && invitation.RegionCode == nil
+	case "supervisor":
+		return invitation.PVZCode == nil && invitation.RegionCode != nil && *invitation.RegionCode != ""
+	case "analyst":
+		return invitation.PVZCode == nil && invitation.RegionCode == nil
+	default:
+		return false
+	}
 }

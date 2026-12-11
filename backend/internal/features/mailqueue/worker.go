@@ -3,6 +3,7 @@ package mailqueue
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
 	"go.uber.org/zap"
@@ -17,11 +18,27 @@ func Run(
 	repository *Repository,
 	sender *mailer.SMTPSender,
 	location *time.Location,
+	inviteTokenCipher *mailer.InviteTokenCipher,
+	inviteWebURL *url.URL,
 ) {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 
 	send := func(ctx context.Context, job emailJob) error {
+		if job.kind == "invitation" {
+			if inviteTokenCipher == nil || inviteWebURL == nil {
+				return fmt.Errorf("invitation email is not configured")
+			}
+			token, err := inviteTokenCipher.Open(job.encryptedToken, job.recipient)
+			if err != nil {
+				return err
+			}
+
+			link := *inviteWebURL
+			link.Fragment = "register/" + token
+			body := fmt.Sprintf("Вас пригласили в «ПВЗ-Светофор».\nОткройте ссылку и задайте имя и пароль.\n\n%s\n\nСсылка действует 24 часа с момента выпуска.", link.String())
+			return sender.Send(ctx, job.recipient, "Приглашение в «ПВЗ-Светофор»", body)
+		}
 		hour := job.hourStart.In(location).Format("02.01.2006 15:04")
 		subject := "Перегрузка ПВЗ " + job.pvzCode
 		body := fmt.Sprintf("ПВЗ %s достиг порога загрузки %d%% за час с %s (МСК).\nОткройте уведомление и зафиксируйте, какие меры приняли.",

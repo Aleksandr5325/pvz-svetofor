@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,6 +20,18 @@ type Repository struct {
 // NewRepository создаёт репозиторий учётных записей
 func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
+}
+
+// ErrInvalidInvitation означает, что по коду нельзя создать учётную запись.
+var ErrInvalidInvitation = errors.New("invalid or unusable invitation")
+
+// Invitation описывает будущую учётную запись и срок действия приглашения.
+type Invitation struct {
+	Email      string
+	Role       string
+	PVZCode    *string
+	RegionCode *string
+	ExpiresAt  time.Time
 }
 
 // FindByEmail ищет пользователя и сообщает, найдена ли учётная запись.
@@ -143,4 +156,100 @@ func (r *Repository) listPVZCodes(
 	}
 
 	return codes, nil
+}
+
+// CreateInvitation сохраняет приглашение и ставит письмо в очередь при наличии шифротекста.
+func (r *Repository) CreateInvitation(
+	ctx context.Context,
+	invitation Invitation,
+	tokenHash []byte,
+	createdByUserID int64,
+	encryptedToken []byte,
+) (int64, error) {
+	const query = `
+		WITH new_invitation AS (
+			INSERT INTO user_invitations (
+				token_hash, email, role, pvz_code, region_code, created_by_user_id, expires_at
+			)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			RETURNING id, email
+		), queued_email AS (
+			INSERT INTO email_jobs (invitation_id, recipient_email, kind, invitation_token_ciphertext)
+			SELECT id, email, 'invitation', $8
+			FROM new_invitation
+			WHERE $8::bytea IS NOT NULL
+		)
+		SELECT id FROM new_invitation
+	`
+
+	var id int64
+	err := r.pool.QueryRow(ctx, query,
+		tokenHash, invitation.Email, invitation.Role, invitation.PVZCode,
+		invitation.RegionCode, createdByUserID, invitation.ExpiresAt, encryptedToken,
+	).Scan(&id)
+	if err != nil {
+		var dbErr *pgconn.PgError
+		if errors.As(err, &dbErr) && dbErr.Code == "23503" &&
+			(dbErr.ConstraintName == "user_invitations_pvz_code_fkey" ||
+				dbErr.ConstraintName == "user_invitations_region_code_fkey") {
+			return 0, ErrInvalidInvitationDetails
+		}
+		return 0, fmt.Errorf("create invitation: %w", err)
+	}
+
+	return id, nil
+}
+
+// AcceptInvitation создаёт учётную запись и погашает приглашение одним запросом.
+func (r *Repository) AcceptInvitation(
+	ctx context.Context, tokenHash []byte, fullName, passwordHash string,
+) (int64, error) {
+	const query = `
+		WITH active_invitation AS (
+			SELECT id, email, role, pvz_code, region_code
+			FROM user_invitations
+			WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+			FOR UPDATE
+		), new_user AS (
+			INSERT INTO users (full_name, email, password_hash, role, pvz_code, region_code)
+			SELECT $2, email, $3, role, pvz_code, region_code
+			FROM active_invitation
+			ON CONFLICT (email) DO NOTHING
+			RETURNING id
+		)
+		UPDATE user_invitations AS i
+		SET used_at = now(), used_by_user_id = u.id
+		FROM active_invitation AS a
+		CROSS JOIN new_user AS u
+		WHERE i.id = a.id
+		RETURNING u.id
+	`
+
+	var userID int64
+	err := r.pool.QueryRow(ctx, query, tokenHash, fullName, passwordHash).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrInvalidInvitation
+	}
+	if err != nil {
+		return 0, fmt.Errorf("accept invitation: %w", err)
+	}
+
+	return userID, nil
+}
+
+// isInvitationActive проверяет, можно ли ещё использовать приглашение.
+func (r *Repository) isInvitationActive(ctx context.Context, tokenHash []byte) (bool, error) {
+	const query = `
+		SELECT EXISTS (
+			SELECT 1
+			FROM user_invitations
+			WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+		)
+	`
+
+	var active bool
+	if err := r.pool.QueryRow(ctx, query, tokenHash).Scan(&active); err != nil {
+		return false, fmt.Errorf("check invitation: %w", err)
+	}
+	return active, nil
 }
