@@ -49,7 +49,7 @@ export function AppHeader({
 }) {
   const items: NavItem[] = user ? roleNav(user) : [];
   if (!user) items.push({ route: '#login', label: 'Вход', key: 'login' });
-  if (user?.role === 'admin') items.push({ route: '#admin', label: 'Админка', key: 'admin' });
+  if (user?.role === 'admin') items.push({ route: '#admin', label: 'Панель администратора', key: 'admin' });
   const activeKey =
     user?.role === 'operator' && route.name === 'operator' ? 'operator' : route.name;
   return (
@@ -80,7 +80,7 @@ export function AppHeader({
             ))}
             {user && user.role !== 'admin' && (
               <span className="nav-item text-secondary" aria-disabled="true">
-                Админка
+                Панель администратора
               </span>
             )}
           </nav>

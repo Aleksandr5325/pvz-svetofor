@@ -1,94 +1,47 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
-import * as authService from '../services/authService.ts';
-import type { Role, User } from '../types.ts';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { currentUser, remember } from '../services/serverSession';
+import { changeSession } from '../adminApi';
+import type { User } from '../types';
 
 interface AuthContextValue {
   user: User | null;
   sessionExpired: boolean;
-  login: (email: string, password: string) => Promise<User>;
-  logout: () => void;
-  finishInvite: (token: string, name: string, email: string, role: Role) => Promise<User>;
+  login(email: string, password: string): Promise<User>;
+  logout(): Promise<void>;
 }
-
-const STORAGE_KEY = 'pvz-svetofor.user';
-const START_KEY = 'pvz-svetofor.sessionStart';
-
 const AuthContext = createContext<AuthContextValue | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as User;
-      return parsed && parsed.email ? parsed : null;
-    } catch {
-      return null;
-    }
-  });
-  const [sessionExpired, setSessionExpired] = useState(false);
-
-  // Восстановление сессии из localStorage и запуск контроля истечения TTL.
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const [error, setError] = useState('');
+  function update(value: User | null) { remember(value); setUser(value); }
   useEffect(() => {
-    const start = Number(localStorage.getItem(START_KEY) || Date.now());
-    if (user) authService.restoreSession(user, start);
-    const timer = window.setInterval(() => {
-      if (authService.isSessionExpired()) {
-        setSessionExpired(true);
-        setUser(null);
-        authService.logout();
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(START_KEY);
-      }
-    }, 1000);
-    return () => window.clearInterval(timer);
+    let active = true;
+    currentUser().then(value => { if (active) update(value); })
+      .catch(() => { if (active) update(null); })
+      .finally(() => { if (active) setReady(true); });
+    function expire() { update(null); setExpired(true); }
+    window.addEventListener('session-expired', expire);
+    return () => { active = false; window.removeEventListener('session-expired', expire); };
   }, []);
-
-  const login = useCallback(async (email: string, password: string) => {
-    const next = await authService.login(email, password);
-    setSessionExpired(false);
-    setUser(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    localStorage.setItem(START_KEY, String(authService.getSessionStart()));
-    return next;
-  }, []);
-
-  const logout = useCallback(() => {
-    authService.logout();
-    setUser(null);
-    setSessionExpired(false);
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(START_KEY);
-  }, []);
-
-  const finishInvite = useCallback(
-    async (token: string, name: string, email: string, role: Role) => {
-      const next = await authService.finishInvite(token, name, email, role);
-      setSessionExpired(false);
-      setUser(next);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      localStorage.setItem(START_KEY, String(authService.getSessionStart()));
-      return next;
-    },
-    [],
-  );
-
-  return (
-    <AuthContext.Provider value={{ user, sessionExpired, login, logout, finishInvite }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  async function login(email: string, password: string) {
+    await changeSession('/auth/login', {email, password});
+    const value = await currentUser();
+    update(value); setExpired(false); setError('');
+    return value;
+  }
+  async function logout() {
+    try { await changeSession('/auth/logout'); update(null); setError(''); }
+    catch { setError('Не удалось выйти. Попробуйте ещё раз.'); }
+  }
+  return <AuthContext.Provider value={{user, sessionExpired: expired, login, logout}}>
+    {error && <p role="alert">{error}</p>}
+    {ready ? children : <p>Проверяем вход…</p>}
+  </AuthContext.Provider>;
 }
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth должен использоваться внутри AuthProvider');
-  return ctx;
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('Требуется AuthProvider');
+  return value;
 }

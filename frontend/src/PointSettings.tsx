@@ -42,7 +42,7 @@ export function PointSettings({ point, schedule, history, saveWeek, addCapacity 
           const label = days[day - 1]
           return <tr key={day}><th>{label}</th>
             <td><input aria-label={label + ' открытие'} className="form-control" type="time" required disabled={rule.is_day_off} value={rule.open_time} onChange={e => update(day, { open_time: e.target.value })}/></td>
-            <td><input aria-label={label + ' закрытие'} className="form-control" type="time" required disabled={rule.is_day_off} value={rule.close_time} onChange={e => update(day, { close_time: e.target.value })}/></td>
+            <td><input aria-label={label + ' закрытие'} className="form-control" type="text" placeholder="21:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]|24:00" required disabled={rule.is_day_off} value={rule.close_time} onChange={e => update(day, { close_time: e.target.value })}/></td>
             <td><input aria-label={label + ' выходной'} className="form-check-input" type="checkbox" checked={rule.is_day_off} onChange={e => update(day, { is_day_off: e.target.checked, open_time: rule.open_time || '09:00', close_time: rule.close_time || '21:00' })}/></td>
           </tr>
         })}</tbody></table>

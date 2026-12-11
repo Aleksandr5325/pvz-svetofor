@@ -1,27 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import type { Route } from '../hooks/useRoute';
 import { useAuth } from '../context/AuthContext';
-import { demoAccounts } from '../services/authService';
+import { request } from '../adminApi';
 import { navigate } from '../hooks/useRoute';
-import type { Role } from '../types';
-
-const roleLabels: Record<Role, string> = {
-  admin: 'Администратор',
-  operator: 'Оператор',
-  supervisor: 'Супервайзер',
-  analyst: 'Аналитик',
-};
-
 export function LoginPage({ route, expired }: { route: Route; expired?: boolean }) {
-  const { login, finishInvite } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
   const [name, setName] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<Role>('operator');
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -48,8 +37,9 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
     setPending(true);
     const token = route.name === 'register' ? route.token : '';
     try {
-      const user = await finishInvite(token, name, inviteEmail, inviteRole);
-      navigate(user.role === 'operator' ? '#operator' : '#dashboard');
+      await request('/auth/invite/complete', 'POST', { token, full_name: name, password });
+      setPassword('');
+      navigate('#login');
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'Не удалось завершить регистрацию',
@@ -92,34 +82,8 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
               />
             </div>
             <div className="mb-3">
-              <label className="form-label" htmlFor="invite-email">
-                Почта
-              </label>
-              <input
-                id="invite-email"
-                type="email"
-                className="form-control"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                autoComplete="email"
-              />
-            </div>
-            <div className="mb-3">
-              <label className="form-label" htmlFor="invite-role">
-                Роль
-              </label>
-              <select
-                id="invite-role"
-                className="form-select"
-                value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as Role)}
-              >
-                {(Object.keys(roleLabels) as Role[]).filter(r => r !== 'admin').map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabels[r]}
-                  </option>
-                ))}
-              </select>
+              <label className="form-label" htmlFor="invite-password">Пароль</label>
+              <input id="invite-password" className="form-control" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required />
             </div>
             <button className="btn btn-primary w-100" disabled={pending}>
               {pending && <span className="spinner" aria-hidden="true" />}
@@ -171,34 +135,7 @@ export function LoginPage({ route, expired }: { route: Route; expired?: boolean 
           </form>
         )}
 
-        <div className="service-block">
-          <p className="service-title">Демо-аккаунты для ревьюера</p>
-          <ul className="service-list">
-            {demoAccounts.map((a) => (
-              <li key={a.email}>
-                <span className="service-acc">
-                  <strong>{a.name}</strong>
-                  <span className="role-chip">{roleLabels[a.role]}</span>
-                  <span className="small text-secondary">{a.email}</span>
-                </span>
-                <button
-                  className="btn btn-sm btn-outline-secondary"
-                  onClick={() => {
-                    setEmail(a.email);
-                    setPassword(a.password);
-                  }}
-                >
-                  Подставить
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       </section>
-      <footer className="ops-footnote login-footnote">
-        Демо-режим. Серверная авторизация ещё не подключена; вход выполняется на
-        мок-сервисе.
-      </footer>
     </div>
   );
 }

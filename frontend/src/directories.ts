@@ -1,7 +1,7 @@
 import { demoPvz } from './data/pvz.ts'
 
 export type Region = { id: string; name: string; timezone: string }
-export type Point = { id: string; region_id: string; name: string; address: string; is_active: boolean }
+export type Point = { id: string; region_id: string; name: string; address: string; is_active: boolean; closed_on?: string | null; coordinates?: [number, number] | null }
 export type Rule = { day_of_week: number; open_time: string; close_time: string; is_day_off: boolean }
 export type Capacity = { id: string; pvz_id: string; effective_from: string; ops_per_hour: number }
 

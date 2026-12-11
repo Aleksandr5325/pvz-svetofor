@@ -72,3 +72,10 @@ func (r *Repository) Create(ctx context.Context, item Region) (Region, error) {
 	}
 	return created, nil
 }
+
+func (r *Repository) Update(ctx context.Context, item Region) (Region, error) {
+	err := r.pool.QueryRow(ctx,
+		"UPDATE regions SET name=$2 WHERE code=$1 RETURNING code, name, $3::text",
+		item.ID, item.Name, timezone).Scan(&item.ID, &item.Name, &item.Timezone)
+	return item, err
+}

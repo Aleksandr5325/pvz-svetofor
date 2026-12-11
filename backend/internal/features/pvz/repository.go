@@ -215,3 +215,17 @@ func (r *Repository) AddCapacity(ctx context.Context, record CapacityRecord) (Ca
 	saved.EffectiveFrom = saved.EffectiveFrom.UTC()
 	return saved, nil
 }
+
+func (r *Repository) Update(ctx context.Context, point Point) (Point, error) {
+	err := r.pool.QueryRow(ctx, `
+   WITH updated AS (
+    UPDATE pvz SET name=$2, address=$3, region_code=$4, closed_on=$5, latitude=$6, longitude=$7
+    WHERE code=$1 RETURNING *
+   )
+   SELECT p.code, p.name, p.address, p.region_code, r.name, p.latitude, p.longitude, p.opened_on, p.closed_on
+   FROM updated p JOIN regions r ON r.code=p.region_code
+  `, point.Code, point.Name, point.Address, point.RegionCode, point.ClosedOn, point.Latitude, point.Longitude).
+		Scan(&point.Code, &point.Name, &point.Address, &point.RegionCode, &point.RegionName,
+			&point.Latitude, &point.Longitude, &point.OpenedOn, &point.ClosedOn)
+	return point, err
+}

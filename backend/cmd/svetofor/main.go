@@ -132,6 +132,7 @@ func run() error {
 
 	regionService := regions.NewService(regions.NewRepository(pool))
 	mux.HandleFunc("GET /api/v1/regions", auth.RequireUser(authService, regions.ListHandler(regionService)))
+	mux.HandleFunc("PUT /api/v1/regions/{region_id}", auth.RequireUser(authService, regions.UpdateHandler(regionService)))
 	mux.HandleFunc("POST /api/v1/regions", auth.RequireUser(authService, regions.CreateHandler(regionService)))
 
 	moscow, err := time.LoadLocation("Europe/Moscow")
@@ -151,6 +152,7 @@ func run() error {
 	listPVZ := auth.RequireUser(authService, pvz.ListHandler(pvzService))
 	mux.HandleFunc("GET /pvz", listPVZ)
 	mux.HandleFunc("GET /api/v1/pvz", listPVZ)
+	mux.HandleFunc("PUT /api/v1/pvz/{pvz_id}", auth.RequireUser(authService, pvz.UpdateHandler(pvzService)))
 	mux.HandleFunc("POST /api/v1/pvz", auth.RequireUser(authService, pvz.CreateHandler(pvzService)))
 	mux.HandleFunc("GET /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.GetScheduleHandler(pvzService)))
 	mux.HandleFunc("PUT /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.SaveScheduleHandler(pvzService)))
