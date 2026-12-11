@@ -24,8 +24,11 @@ import (
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/health"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/load"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/mailqueue"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/network"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/operations"
 	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/overload"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/pvz"
+	"github.com/Aleksandr5325/pvz-svetofor/backend/internal/features/regions"
 )
 
 // main запускает приложение и завершает процесс с кодом 1 при ошибке.
@@ -127,6 +130,10 @@ func run() error {
 	)
 	mux.HandleFunc("POST /auth/invite/complete", auth.RegisterByInvitationHandler(authService))
 
+	regionService := regions.NewService(regions.NewRepository(pool))
+	mux.HandleFunc("GET /api/v1/regions", auth.RequireUser(authService, regions.ListHandler(regionService)))
+	mux.HandleFunc("POST /api/v1/regions", auth.RequireUser(authService, regions.CreateHandler(regionService)))
+
 	moscow, err := time.LoadLocation("Europe/Moscow")
 	if err != nil {
 		return fmt.Errorf("load report timezone: %w", err)
@@ -137,6 +144,28 @@ func run() error {
 	mux.HandleFunc(
 		"GET /reports/load",
 		auth.RequireUser(authService, load.ReportHandler(loadService, authService, moscow)),
+	)
+
+	pvzRepository := pvz.NewRepository(pool)
+	pvzService := pvz.NewService(pvzRepository, authService, loadService, moscow)
+	listPVZ := auth.RequireUser(authService, pvz.ListHandler(pvzService))
+	mux.HandleFunc("GET /pvz", listPVZ)
+	mux.HandleFunc("GET /api/v1/pvz", listPVZ)
+	mux.HandleFunc("POST /api/v1/pvz", auth.RequireUser(authService, pvz.CreateHandler(pvzService)))
+	mux.HandleFunc("GET /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.GetScheduleHandler(pvzService)))
+	mux.HandleFunc("PUT /api/v1/pvz/{pvz_id}/schedule", auth.RequireUser(authService, pvz.SaveScheduleHandler(pvzService)))
+	mux.HandleFunc("GET /api/v1/pvz/{pvz_id}/capacity", auth.RequireUser(authService, pvz.ListCapacityHandler(pvzService)))
+	mux.HandleFunc("POST /api/v1/pvz/{pvz_id}/capacity", auth.RequireUser(authService, pvz.AddCapacityHandler(pvzService)))
+
+	networkRepository := network.NewRepository(pool)
+	networkService := network.NewService(networkRepository)
+	mux.HandleFunc(
+		"GET /api/v1/network/settings",
+		auth.RequireUser(authService, network.GetSettingsHandler(networkService)),
+	)
+	mux.HandleFunc(
+		"PUT /api/v1/network/settings/radius",
+		auth.RequireUser(authService, network.UpdateRadiusHandler(networkService)),
 	)
 
 	overloadRepository := overload.NewRepository(pool)
