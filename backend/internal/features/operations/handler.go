@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"strconv"
@@ -83,6 +84,7 @@ func IngestBatchHandler(service *Service, apiKey string) http.HandlerFunc {
 
 		results, err := service.IngestBatch(r.Context(), events)
 		if err != nil {
+			log.Printf("terminal ingest failed: %v", err)
 			writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to ingest operations")
 			return
 		}

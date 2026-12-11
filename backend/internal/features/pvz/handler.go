@@ -14,6 +14,7 @@ import (
 // pointResponse описывает точку в JSON для списка и карты.
 type pointResponse struct {
 	ID          string      `json:"id"`
+	ClosedOn    *string     `json:"closed_on"`
 	Name        string      `json:"name"`
 	Address     string      `json:"address"`
 	RegionID    string      `json:"region_id"`
@@ -112,8 +113,14 @@ func newPointResponse(point PointStatus) pointResponse {
 	if point.Longitude != nil && point.Latitude != nil {
 		coordinates = &[2]float64{*point.Longitude, *point.Latitude}
 	}
+	var closedOn *string
+	if point.ClosedOn != nil {
+		value := point.ClosedOn.Format("2006-01-02")
+		closedOn = &value
+	}
 	return pointResponse{
-		ID: point.Code, Name: point.Name, Address: point.Address,
+		ClosedOn: closedOn,
+		ID:       point.Code, Name: point.Name, Address: point.Address,
 		RegionID: point.RegionCode, Region: point.RegionName, Coordinates: coordinates,
 		IsActive: point.IsActive, IsOpen: point.IsOpen, Operations: point.Operations,
 		Capacity: point.Capacity, LoadPercent: point.LoadPercent,

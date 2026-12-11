@@ -53,7 +53,7 @@ function Shell() {
       <main className="container-xl py-3 py-md-4">
         <div key={route.name} className="page-enter">
           {route.name === 'admin' ? (
-            user.role === 'admin' ? <AdminPage api={route.api} /> : (
+            user.role === 'admin' ? <AdminPage /> : (
               <section className="panel-workspace p-3">
                 <h1>Доступ ограничен</h1>
                 <p>Справочники доступны только администратору.</p>

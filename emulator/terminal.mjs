@@ -49,8 +49,12 @@ async function post(url, key, body) {
       if (attempt === 2) throw new Error('Ошибка связи: ' + error.message)
     }
     if (response?.ok) return response.json()
-    if (response && (response.status < 500 || attempt === 2))
-      throw new Error('Сервер вернул HTTP ' + response.status)
+    if (response && (response.status < 500 || attempt === 2)) {
+      const requestId = response.headers.get('X-Request-Id')
+      throw new Error('Сервер вернул HTTP ' + response.status +
+        (requestId ? ' (запрос ' + requestId + ')' : '') +
+        (response.status >= 500 ? '. Проверьте terminal ingest failed в окне Go.' : ''))
+    }
     console.error('Повторная отправка того же пакета через секунду.')
     await delay(1000)
   }
@@ -91,8 +95,8 @@ async function deliver(url, key, body, ids) {
 
 async function live(args) {
   const { values } = parseArgs({ args, options: {
-    normal: { type: 'string', default: 'DEMO-001' },
-    busy: { type: 'string', default: 'DEMO-002' },
+    normal: { type: 'string', default: 'PVZ-001' },
+    busy: { type: 'string', default: 'PVZ-002' },
     url: { type: 'string', default: 'http://127.0.0.1:8081/operations/events' }
   } })
   const key = process.env.TERMINAL_API_KEY

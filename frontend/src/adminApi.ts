@@ -6,11 +6,15 @@ async function send(path: string, method: string, body?: unknown): Promise<Respo
   const response = await fetch(path.startsWith('/auth/') ? path : '/api/v1' + path, {
     method, headers, credentials: 'same-origin', body: JSON.stringify(body), redirect: 'error'
   })
+  if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'))
   if (response.status === 401) throw new Error(path === '/auth/login'
     ? 'Сервер отклонил почту или пароль.'
     : 'Нет активной серверной сессии. Для локального HTTP проверьте AUTH_COOKIE_SECURE=false и разрешите cookie в браузере.')
   if (response.status === 403) throw new Error('Сервер отклонил запрос: недостаточно прав.')
-  if (!response.ok) throw new Error('Ошибка API: HTTP ' + response.status)
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null)
+    throw new Error(detail?.message ? 'Ошибка API: ' + detail.message : 'Ошибка API: HTTP ' + response.status)
+  }
   return response
 }
 
