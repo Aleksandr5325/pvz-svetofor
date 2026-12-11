@@ -53,16 +53,17 @@ func insertOperation(ctx context.Context, queries operationQueries, event Event)
 
 // IsOpenAt проверяет расписание ПВЗ в момент операции.
 func (r *Repository) IsOpenAt(ctx context.Context, pvzCode string, occurredAt time.Time) (bool, error) {
-	return isPVZOpenAt(ctx, r.pool, pvzCode, occurredAt)
+	_, open, err := pvzAvailabilityAt(ctx, r.pool, pvzCode, occurredAt)
+	return open, err
 }
 
-// isPVZOpenAt проверяет, работал ли ПВЗ в указанный момент по московскому времени.
-func isPVZOpenAt(ctx context.Context, queries operationQueries, pvzCode string, occurredAt time.Time) (bool, error) {
+// pvzAvailabilityAt возвращает признаки существования ПВЗ и работы в указанный момент.
+func pvzAvailabilityAt(ctx context.Context, queries operationQueries, pvzCode string, occurredAt time.Time) (bool, bool, error) {
 	const query = `
 		WITH event_time AS (
 			SELECT $2::timestamptz AT TIME ZONE 'Europe/Moscow' AS local_ts
 		)
-		SELECT EXISTS (
+		SELECT EXISTS (SELECT 1 FROM pvz WHERE code = $1), EXISTS (
 			SELECT 1
 			FROM pvz AS p
 			JOIN pvz_schedule AS s ON s.pvz_code = p.code
@@ -77,12 +78,12 @@ func isPVZOpenAt(ctx context.Context, queries operationQueries, pvzCode string, 
 		)
 	`
 
-	var open bool
-	if err := queries.QueryRow(ctx, query, pvzCode, occurredAt).Scan(&open); err != nil {
-		return false, fmt.Errorf("check PVZ opening hours: %w", err)
+	var pointExists, open bool
+	if err := queries.QueryRow(ctx, query, pvzCode, occurredAt).Scan(&pointExists, &open); err != nil {
+		return false, false, fmt.Errorf("check PVZ availability: %w", err)
 	}
 
-	return open, nil
+	return pointExists, open, nil
 }
 
 // ExistsByID проверяет наличие сохранённой операции по ID.
@@ -166,7 +167,7 @@ func (r *Repository) ImportCSV(
 	return results, nil
 }
 
-// ingestLiveOperation сохраняет операцию и задание на проверку нагрузки в одной транзакции.
+// ingestLiveOperation обрабатывает операцию и сохраняет запись в журнале или задание на проверку нагрузки.
 func (r *Repository) ingestLiveOperation(ctx context.Context, event Event) (IngestResult, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -185,11 +186,42 @@ func (r *Repository) ingestLiveOperation(ctx context.Context, event Event) (Inge
 		}
 	}
 
+	if result.Status == "rejected" {
+		if err := insertOperationRejection(ctx, tx, event, result.Reason); err != nil {
+			return IngestResult{}, err
+		}
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return IngestResult{}, fmt.Errorf("commit operation: %w", err)
 	}
 
 	return result, nil
+}
+
+// insertOperationRejection записывает причину отказа и доступные поля события.
+func insertOperationRejection(ctx context.Context, tx pgx.Tx, event Event, reason string) error {
+	const query = `
+		INSERT INTO operation_rejections (
+			source, operation_id, pvz_code, operation_type, occurred_at, created_by_user_id, reason
+		)
+		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), NULLIF($4, ''), $5, $6, $7)
+	`
+
+	var occurredAt *time.Time
+	if !event.OccurredAt.IsZero() {
+		occurredAt = &event.OccurredAt
+	}
+
+	text := strings.NewReplacer("\x00", "\uFFFD")
+	if _, err := tx.Exec(ctx, query,
+		event.Source, text.Replace(event.ID), text.Replace(event.PVZCode), text.Replace(event.Type),
+		occurredAt, event.CreatedByUserID, reason,
+	); err != nil {
+		return fmt.Errorf("write operation rejection: %w", err)
+	}
+
+	return nil
 }
 
 // enqueueLoadAlertCheck ставит проверку ПВЗ за текущий московский час.

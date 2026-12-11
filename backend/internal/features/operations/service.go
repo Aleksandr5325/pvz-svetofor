@@ -61,9 +61,13 @@ func ingestOperation(ctx context.Context, queries operationQueries, event Event)
 		return result, nil
 	}
 
-	open, err := isPVZOpenAt(ctx, queries, event.PVZCode, event.OccurredAt)
+	pointExists, open, err := pvzAvailabilityAt(ctx, queries, event.PVZCode, event.OccurredAt)
 	if err != nil {
 		return IngestResult{}, err
+	}
+	if !pointExists {
+		result.Reason = "PVZ not found"
+		return result, nil
 	}
 	if !open {
 		result.Reason = "PVZ is closed at given timestamp"
