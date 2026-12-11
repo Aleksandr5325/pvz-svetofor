@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -94,12 +95,36 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", health.ReadinessHandler(pool))
 
+	var inviteTokenCipher *mailer.InviteTokenCipher
+	var inviteWebURL *url.URL
+	if key := os.Getenv("INVITE_MAIL_KEY"); key != "" {
+		inviteTokenCipher, err = mailer.NewInviteTokenCipher(key)
+		webAddress := os.Getenv("INVITE_WEB_URL")
+		if webAddress == "" {
+			webAddress = "http://127.0.0.1:5173/"
+		}
+		inviteWebURL, err = url.Parse(webAddress)
+		if err != nil || inviteWebURL.Hostname() == "" || inviteWebURL.User != nil ||
+			(inviteWebURL.Scheme != "http" && inviteWebURL.Scheme != "https") ||
+			inviteWebURL.Fragment != "" || inviteWebURL.RawQuery != "" {
+			return fmt.Errorf("INVITE_WEB_URL must be an absolute HTTP or HTTPS URL without user info, query or fragment")
+		}
+		if err != nil {
+			return err
+		}
+	}
+
 	authRepo := auth.NewRepository(pool)
-	authService := auth.NewService(authRepo)
+	authService := auth.NewService(authRepo, inviteTokenCipher)
 
 	mux.HandleFunc("POST /auth/login", auth.LoginHandler(authService, secureCookie))
 	mux.HandleFunc("GET /auth/me", auth.CurrentUserHandler(authService))
 	mux.HandleFunc("POST /auth/logout", auth.LogoutHandler(authService, secureCookie))
+	mux.HandleFunc(
+		"POST /auth/invitations",
+		auth.RequireUser(authService, auth.IssueInvitationHandler(authService)),
+	)
+	mux.HandleFunc("POST /auth/invite/complete", auth.RegisterByInvitationHandler(authService))
 
 	moscow, err := time.LoadLocation("Europe/Moscow")
 	if err != nil {
@@ -161,7 +186,7 @@ func run() error {
 		emailDone := make(chan struct{})
 		go func() {
 			defer close(emailDone)
-			mailqueue.Run(emailCtx, log, emailRepository, sender, moscow)
+			mailqueue.Run(emailCtx, log, emailRepository, sender, moscow, inviteTokenCipher, inviteWebURL)
 		}()
 		defer func() {
 			cancelEmail()
