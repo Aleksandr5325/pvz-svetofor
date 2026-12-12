@@ -95,8 +95,8 @@ async function deliver(url, key, body, ids) {
 
 async function live(args) {
   const { values } = parseArgs({ args, options: {
-    normal: { type: 'string', default: 'PVZ-001' },
-    busy: { type: 'string', default: 'PVZ-002' },
+    normal: { type: 'string', default: 'PVZ-101' },
+    busy: { type: 'string', default: 'PVZ-102' },
     url: { type: 'string', default: 'http://127.0.0.1:8081/operations/events' }
   } })
   const key = process.env.TERMINAL_API_KEY
@@ -104,12 +104,13 @@ async function live(args) {
   if (!values.normal.trim() || !values.busy.trim() || values.normal.trim() === values.busy.trim())
     throw new Error('Укажите два разных кода ПВЗ.')
   console.log('Эмулятор запущен. Для остановки нажмите Ctrl+C.')
+  process.once('SIGINT', () => { console.log('Эмулятор остановлен.'); process.exit(0) })
   let tick = 0
   while (true) {
     const points = tick % 12 === 0 ? [values.normal, values.busy] : [values.busy]
     const events = points.map(code => ({
       op_id: randomUUID(), pvz_id: code.trim(), ts: new Date().toISOString(),
-      type: types[tick % types.length]
+      type: types[(code === values.normal ? tick / 12 : tick) % types.length]
     }))
     const body = JSON.stringify({ events })
     while (true) {
@@ -131,7 +132,7 @@ try {
   if (command === 'generate') await generate(args)
   else if (command === 'send') await send(args)
   else if (command === 'live') await live(args)
-  else throw new Error('Команды: generate --pvz КОД [--file файл] или send [--file файл].')
+  else throw new Error('Команды: generate --pvz КОД [--file файл], send [--file файл], live [--normal КОД --busy КОД].')
 } catch (error) {
   console.error(error.code === 'EEXIST' ? 'Файл уже существует. Для нового пакета укажите другое имя.' : error.message)
   process.exitCode = 1

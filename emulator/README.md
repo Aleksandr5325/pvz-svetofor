@@ -30,7 +30,7 @@
 node emulator/terminal.mjs live
 ```
 
-В текущем коде команда использует `PVZ-001` и `PVZ-002`. Первый пункт получает операцию примерно раз в минуту, второй — примерно каждые пять секунд. Первая отправка содержит по одному событию для обоих пунктов. Интервалы увеличиваются на время запросов и повторов. Время операций берётся с компьютера при создании пакета.
+В текущем коде команда использует `PVZ-101` и `PVZ-102` из T2. Первый пункт получает операцию примерно раз в минуту, второй — примерно каждые пять секунд. Первая отправка содержит по одному событию для обоих пунктов. Интервалы увеличиваются на время запросов и повторов. Время операций берётся с компьютера при создании пакета.
 
 Можно явно выбрать другие точки:
 
@@ -48,7 +48,24 @@ node emulator/terminal.mjs live --normal PVZ-003 --busy PVZ-004
 
 ### Демонстрация перегрузки
 
+Для показа во вторник **15 декабря 2026 года, с 09:00 до 20:00 по Москве**, используются точки `PVZ-101` и `PVZ-102` региона `demo-t2`. В pgAdmin выполните сначала [setup-t2.sql](../data/sample/setup-t2.sql), затем [setup-live.sql](../data/sample/setup-live.sql) в демобазе, к которой подключён Go. Второй файл задаёт вторник 09:00–20:00, координаты и мощности 120 и 10 операций/ч с 15.12.2026 00:00 МСК. После этого запустите:
+
+```powershell
+node emulator/terminal.mjs live --normal PVZ-101 --busy PVZ-102
+```
+
+Краткий запуск приведён в [основном README](../README.md#эмулятор-терминала).
+
 Для примера задайте первому ПВЗ мощность 120 операций в час, второму — 10. У обоих должно быть открытое расписание. Начните показ с пустым текущим часовым интервалом и запасом времени до следующего часа. При успешной отправке за примерно 50 секунд второй пункт накопит 11 операций, то есть 110% часовой мощности. У первого к этому моменту будет одна операция.
+
+Запускайте `live` во время работы точек 15 декабря. События получают текущее время компьютера. Для проверки заранее можно создать файл на 15 декабря, например:
+
+```powershell
+node emulator/terminal.mjs generate --pvz PVZ-101 --start 2026-12-15T09:05:00+03:00 --count 3 --profile in,out,return --file events-dec15.json
+node emulator/terminal.mjs send --file events-dec15.json
+```
+
+В модели хранится недельное расписание. Изменение вторника применяется также к другим вторникам, включая июльский T2. Сверку с исходным эталоном T2 выполняйте до загрузки `setup-live.sql` или в отдельной базе.
 
 Мощность, расписание и коды точек задаются в базе через панель администратора. Эмулятор генерирует поток операций. Повторный запуск в том же часу добавляет операции к уже накопленным, поэтому перегрузка может возникнуть раньше.
 
@@ -59,7 +76,7 @@ node emulator/terminal.mjs live --normal PVZ-003 --busy PVZ-004
 ```powershell
 $start = (Get-Date).AddMinutes(-2).ToString('o')
 $file = 'events-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.json'
-node emulator/terminal.mjs generate --pvz PVZ-001 --start $start --count 3 --step-seconds 60 --profile in,out,return --file $file
+node emulator/terminal.mjs generate --pvz PVZ-101 --start $start --count 3 --step-seconds 60 --profile in,out,return --file $file
 node emulator/terminal.mjs send --file $file
 ```
 
@@ -93,7 +110,7 @@ SELECT pvz_code, operation_type,
        occurred_at AT TIME ZONE 'Europe/Moscow' AS time_msk,
        op_id
 FROM public.operations
-WHERE pvz_code IN ('PVZ-001', 'PVZ-002')
+WHERE pvz_code IN ('PVZ-101', 'PVZ-102')
 ORDER BY occurred_at DESC
 LIMIT 30;
 ```
@@ -103,7 +120,7 @@ LIMIT 30;
 ```sql
 SELECT pvz_code, count(*) AS operations_this_hour
 FROM public.operations
-WHERE pvz_code IN ('PVZ-001', 'PVZ-002')
+WHERE pvz_code IN ('PVZ-101', 'PVZ-102')
   AND occurred_at >= date_trunc('hour', now(), 'Europe/Moscow')
   AND occurred_at < date_trunc('hour', now(), 'Europe/Moscow') + interval '1 hour'
 GROUP BY pvz_code
