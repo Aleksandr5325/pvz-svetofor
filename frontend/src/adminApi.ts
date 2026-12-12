@@ -2,9 +2,10 @@ import type { Capacity, Directories, Point, Region, Rule } from './directories'
 
 async function send(path: string, method: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const response = await fetch(path.startsWith('/auth/') ? path : '/api/v1' + path, {
-    method, headers, credentials: 'same-origin', body: JSON.stringify(body), redirect: 'error'
+  const csv = body instanceof File
+  if (body !== undefined) headers['Content-Type'] = csv ? 'text/csv' : 'application/json'
+  const response = await fetch(path.startsWith('/auth/') || path === '/operations/import' ? path : '/api/v1' + path, {
+    method, headers, credentials: 'same-origin', body: csv ? body : JSON.stringify(body), redirect: 'error'
   })
   if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'))
   if (response.status === 401) throw new Error(path === '/auth/login'

@@ -6,13 +6,17 @@ import type { Directories } from './directories'
 import { PointSettings } from './PointSettings'
 import { request, readDirectories } from './adminApi'
 
+import { NetworkSettings, Invitations, ImportOperations } from './AdminTools'
+
+const sections = { points: 'Пункты выдачи', regions: 'Регионы', network: 'Настройки сети', invitations: 'Приглашения', csv: 'Импорт операций' }
+
 function Field({ name, label, defaultValue }: { name: string; label: string; defaultValue?: string }) {
   return <label>{label}<input className="form-control" name={name} defaultValue={defaultValue} required pattern=".*\S.*"/></label>
 }
 
 function App({ initial }: { initial: Directories }) {
   const [data, setData] = useState(initial)
-  const [tab, setTab] = useState<'regions' | 'points'>('points')
+  const [tab, setTab] = useState<keyof typeof sections>('points')
   const [selected, setSelected] = useState('')
   const [editing, setEditing] = useState('')
   const [message, setMessage] = useState('')
@@ -60,9 +64,20 @@ function App({ initial }: { initial: Directories }) {
       const item = { id, name, region_id: value('region'), address: value('address'), is_active: fields.has('active') }
       const coordinates: [number, number] | null = value('longitude') && value('latitude') ? [Number(value('longitude')), Number(value('latitude'))] : null
       if (!!value('longitude') !== !!value('latitude')) { setMessage('Укажите обе координаты.'); return }
+      const submitter = (event.nativeEvent as SubmitEvent).submitter
+      if (editing && submitter?.getAttribute('value') === 'coordinates') {
+        if (!coordinates) { setMessage('Укажите обе координаты.'); return }
+        const points = [...data.points]
+        await save({ ...data, points }, 'Координаты сохранены.', async () => {
+          const saved = await request<{ coordinates: [number, number] }>('/pvz/' + encodeURIComponent(id) + '/coordinates', 'PUT', { coordinates })
+          const index = points.findIndex(p => p.id === id)
+          points[index] = { ...points[index], coordinates: saved.coordinates }
+        })
+        return
+      }
       const points = editing ? data.points.map(p => p.id === id ? { ...item, closed_on: value('closed_on') || null, coordinates } : p) : [...data.points, item]
       if (await save({ ...data, points }, editing ? 'ПВЗ изменён.' : 'ПВЗ добавлен.', async () => {
-        points[points.findIndex(p => p.id === id)] = await request(editing ? '/pvz/' + encodeURIComponent(id) : '/pvz', editing ? 'PUT' : 'POST', editing ? { id, name, region_id: item.region_id, address: item.address, closed_on: value('closed_on') || null, coordinates } : item)
+        points[points.findIndex(p => p.id === id)] = await request(editing ? '/pvz/' + encodeURIComponent(id) : '/pvz', editing ? 'PUT' : 'POST', editing ? { id, name, region_id: item.region_id, address: item.address, closed_on: value('closed_on') || null, coordinates } : { ...item, coordinates })
       })) {
         form.reset()
         setEditing('')
@@ -77,12 +92,13 @@ function App({ initial }: { initial: Directories }) {
   const suggestedCode = isRegion ? '' : nextPointCode(data.points)
   return <>
 
-      <h1>Справочники</h1>
+      <h1>Панель администратора</h1>
       <fieldset disabled={busy}>
-      <nav className="nav nav-underline admin-tabs mb-3" aria-label="Справочники">
-        {(['points', 'regions'] as const).map(key => <button key={key} aria-pressed={key === tab} className={'nav-link ' + (key === tab ? 'active' : '')}
-          onClick={() => { setTab(key); setEditing(''); setMessage('') }}>{key === 'points' ? 'Пункты выдачи' : 'Регионы'}</button>)}
+      <nav className="nav nav-underline admin-tabs mb-3" aria-label="Разделы панели">
+        {(Object.keys(sections) as Array<keyof typeof sections>).map(key => <button key={key} aria-pressed={key === tab} className={'nav-link ' + (key === tab ? 'active' : '')}
+          onClick={() => { setTab(key); setEditing(''); setMessage('') }}>{sections[key]}</button>)}
       </nav>
+      {tab === 'network' ? <NetworkSettings/> : tab === 'invitations' ? <Invitations data={data}/> : tab === 'csv' ? <ImportOperations/> : <>
       <p role="status" className={message ? 'alert alert-light border' : 'm-0'}>{message}</p>
       <div className="row g-3">
         <div className="col-lg-8"><section className="panel-workspace admin-panel">
@@ -104,12 +120,13 @@ function App({ initial }: { initial: Directories }) {
           {isRegion ? <p>Часовой пояс — Europe/Moscow</p> : <>
             <label>Регион<select className="form-select" name="region" required defaultValue={currentPoint?.region_id}>{data.regions.map(region => <option value={region.id} key={region.id}>{region.name}</option>)}</select></label>
             <Field name="address" label="Адрес" defaultValue={currentPoint?.address}/>{editing && <>
-<p className="text-secondary">Чтобы закрыть пункт, задайте дату. Операции и история сохранятся.</p><label>Дата закрытия<input className="form-control" type="date" name="closed_on" defaultValue={currentPoint?.closed_on || ''}/></label>
+<p className="text-secondary">Чтобы закрыть пункт, задайте дату. Операции и история сохранятся.</p><label>Дата закрытия<input className="form-control" type="date" name="closed_on" defaultValue={currentPoint?.closed_on || ''}/></label></>}
 <label>Долгота<input className="form-control" name="longitude" type="number" step="any" min="-180" max="180" defaultValue={currentPoint?.coordinates?.[0]}/></label>
-<label>Широта<input className="form-control" name="latitude" type="number" step="any" min="-90" max="90" defaultValue={currentPoint?.coordinates?.[1]}/></label></>}
+<label>Широта<input className="form-control" name="latitude" type="number" step="any" min="-90" max="90" defaultValue={currentPoint?.coordinates?.[1]}/></label>
             {!editing && <label><input className="form-check-input me-2" type="checkbox" name="active" defaultChecked/>Активен</label>}
           </>}
           <button className="btn btn-primary">{editing ? 'Сохранить изменения' : isRegion ? 'Добавить регион' : 'Добавить ПВЗ'}</button>
+        {editing && !isRegion && <button type="submit" value="coordinates" className="btn btn-outline-secondary mt-2">Сохранить только координаты</button>}
         {editing && <button type="button" className="btn btn-outline-secondary ms-2" onClick={() => setEditing('')}>Отмена</button>}</form></div>
       </div>
       {!isRegion && point && <PointSettings key={point.id} point={point}
@@ -134,6 +151,7 @@ function App({ initial }: { initial: Directories }) {
           })
         }}/>
       }
+      </>}
       </fieldset>
 
   </>
