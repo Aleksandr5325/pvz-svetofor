@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hourlySlots, reportHourStart, formatPercent } from '../src/lib/reportView.ts';
+import * as fs from 'node:fs';
+import {
+  hourlySlots,
+  reportHourStart,
+  formatPercent,
+  loadSummary,
+  formatLoadSummary,
+} from '../src/lib/reportView.ts';
 import { getLoadStatus, getStatus, getLoad } from '../src/lib/load.ts';
 import { loadReportPath } from '../src/services/monitorApi.ts';
 import type { LoadRow } from '../src/services/monitorApi.ts';
@@ -72,6 +79,50 @@ test('серверный load_percent важнее локальной форму
   assert.equal(getStatus({ ...base, loadPercent: null }), 'unknown');
   assert.equal(getStatus({ ...base, loadPercent: 200, isOpen: false }), 'closed');
   assert.equal(getLoad({ ...base, loadPercent: 42.86 }), 0.4286);
+});
+
+test('сводка T2: PVZ-101 за 6–12 июля — 5 перегрузок, пик 150% в 19:00 по будням', () => {
+  const csv = fs.readFileSync(
+    new URL('../../data/sample/expected-load-t2.csv', import.meta.url),
+    'utf8',
+  );
+  const rows = csv
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => {
+      const [pvz_id, date, hour, ops, capacity, load] = line.split(',');
+      return {
+        pvz_id,
+        date,
+        hour: Number(hour),
+        ops: Number(ops),
+        capacity: Number(capacity),
+        load: load === '' ? null : Number(load),
+      };
+    });
+  const summary = loadSummary(rows.filter((r) => r.pvz_id === 'PVZ-101'));
+  assert.equal(summary.overloadedHours, 5);
+  assert.equal(summary.maxLoad, 150);
+  assert.equal(summary.peakHour, 19);
+  assert.equal(summary.peakDayKind, 'по будням');
+  assert.equal(
+    formatLoadSummary(summary),
+    '5 перегруженных часов · пик 150% в 19:00 по будням',
+  );
+  // ровно 100% не считается перегрузкой
+  const hundred = loadSummary([
+    { pvz_id: 'X', date: '2026-07-06', hour: 20, ops: 4, capacity: 4, load: 100 },
+  ]);
+  assert.equal(hundred.overloadedHours, 0);
+  assert.equal(hundred.maxLoad, 100);
+  // нет данных о загрузке
+  const empty = loadSummary([
+    { pvz_id: 'X', date: '2026-07-06', hour: 20, ops: 4, capacity: null, load: null },
+  ]);
+  assert.equal(empty.overloadedHours, 0);
+  assert.equal(empty.maxLoad, null);
+  assert.ok(formatLoadSummary(empty).includes('данных о загрузке нет'));
 });
 
 test('CSV-запрос повторяет фильтры JSON-запроса и добавляет format=csv', () => {

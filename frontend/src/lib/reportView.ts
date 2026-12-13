@@ -34,3 +34,40 @@ export function hourlySlots(rows: LoadRow[], from: string, to: string) {
     })),
   );
 }
+
+export type LoadSummary = {
+  overloadedHours: number;
+  maxLoad: number | null;
+  peakHour: number | null;
+  peakDayKind: 'по будням' | 'по выходным' | null;
+};
+
+// Сводка по рабочим часам: ровно 100% перегрузкой не считается.
+export function loadSummary(rows: LoadRow[]): LoadSummary {
+  const known = rows.filter((row) => row.load !== null);
+  const overloadedHours = known.filter((row) => (row.load as number) > 100).length;
+  if (!known.length)
+    return { overloadedHours, maxLoad: null, peakHour: null, peakDayKind: null };
+  let peak = known[0];
+  for (const row of known) if ((row.load as number) > (peak.load as number)) peak = row;
+  const maxLoad = peak.load as number;
+  const peakDays = known.filter((row) => row.load === maxLoad);
+  const weekdays = peakDays.map((row) => {
+    const day = new Date(`${row.date}T00:00:00Z`).getUTCDay();
+    return day !== 0 && day !== 6;
+  });
+  const peakDayKind = weekdays.every(Boolean)
+    ? 'по будням'
+    : weekdays.every((w) => !w)
+      ? 'по выходным'
+      : null;
+  return { overloadedHours, maxLoad, peakHour: peak.hour, peakDayKind };
+}
+
+export function formatLoadSummary(summary: LoadSummary): string {
+  const hours = `${summary.overloadedHours} перегруженных часов`;
+  if (summary.maxLoad === null || summary.peakHour === null)
+    return `${hours} · данных о загрузке нет`;
+  const peak = `пик ${formatPercent(summary.maxLoad)} в ${String(summary.peakHour).padStart(2, '0')}:00`;
+  return `${hours} · ${peak}${summary.peakDayKind ? ` ${summary.peakDayKind}` : ''}`;
+}
