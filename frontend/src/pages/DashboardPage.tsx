@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { User } from '../types';
 import { useLoadReport } from '../hooks/useLoadReport';
-import { hourlySlots } from '../lib/reportView';
+import { formatLoadSummary, hourlySlots, loadSummary } from '../lib/reportView';
 import { HeatMatrix } from '../components/HeatMatrix';
 import { KpiCards } from '../components/KpiCards';
 import { LoadFilterFields } from '../components/LoadFilterFields';
@@ -16,6 +16,10 @@ export function DashboardPage({ user }: { user: User }) {
   const cells = useMemo(
     () => (rows ? hourlySlots(rows, filters.from, filters.to) : []),
     [rows, filters.from, filters.to],
+  );
+  const summary = useMemo(
+    () => (rows ? formatLoadSummary(loadSummary(rows)) : null),
+    [rows],
   );
 
   return (
@@ -48,6 +52,11 @@ export function DashboardPage({ user }: { user: User }) {
         <>
           <KpiCards {...report.data.kpi} />
           <section className="panel-workspace" aria-label="Тепловая матрица">
+            {summary && (
+              <div className="workspace-bar" role="status">
+                {summary}
+              </div>
+            )}
             <div className="heat-wrap">
               <HeatMatrix cells={cells} />
             </div>

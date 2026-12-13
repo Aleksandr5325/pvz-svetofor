@@ -22,19 +22,37 @@ export function NotificationsPage() {
     error,
     reload,
   } = useApiQuery('notifications', fetchNotifications, 15000);
-  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [comment, setComment] = useState('');
+  const [saving, setSaving] = useState(false);
   const [ackError, setAckError] = useState('');
 
-  async function acknowledge(id: number) {
-    setPendingId(id);
+  function openForm(id: number) {
+    setEditingId(id);
+    setComment('');
+    setAckError('');
+  }
+
+  function closeForm() {
+    setEditingId(null);
+    setAckError('');
+  }
+
+  const trimmed = comment.trim();
+  const commentValid = trimmed.length >= 1 && trimmed.length <= 500;
+
+  async function save(id: number) {
+    if (saving || !commentValid) return;
+    setSaving(true);
     setAckError('');
     try {
-      await acknowledgeNotification(id, 'Позвали второго оператора');
+      await acknowledgeNotification(id, trimmed);
+      closeForm();
       reload();
     } catch (reason) {
       setAckError(errorMessage(reason));
     } finally {
-      setPendingId(null);
+      setSaving(false);
     }
   }
 
@@ -49,12 +67,6 @@ export function NotificationsPage() {
           </p>
         </div>
       </div>
-      {ackError && (
-        <RequestError
-          message={ackError}
-          retry={pendingId === null ? reload : undefined}
-        />
-      )}
       {error && <RequestError message={error} retry={reload} />}
       {loading && !items && (
         <section className="panel-workspace">
@@ -73,6 +85,7 @@ export function NotificationsPage() {
           <ul className="journal">
             {items.map((n) => {
               const severity = n.threshold >= 100 ? 'danger' : 'warning';
+              const editing = editingId === n.id;
               return (
                 <li
                   key={n.id}
@@ -95,6 +108,54 @@ export function NotificationsPage() {
                         {moscowTime(n.acknowledged_at)})
                       </div>
                     )}
+                    {editing && (
+                      <form
+                        className="mt-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void save(n.id);
+                        }}
+                      >
+                        <label className="form-label" htmlFor={`ack-comment-${n.id}`}>
+                          Что сделали?
+                        </label>
+                        <textarea
+                          id={`ack-comment-${n.id}`}
+                          className="form-control mb-2"
+                          rows={2}
+                          maxLength={500}
+                          disabled={saving}
+                          value={comment}
+                          onChange={(event) => {
+                            setComment(event.target.value);
+                            setAckError('');
+                          }}
+                          placeholder="Например: позвали второго оператора"
+                        />
+                        {ackError && (
+                          <div className="alert alert-danger py-2" role="alert">
+                            {ackError}
+                          </div>
+                        )}
+                        <div className="d-flex gap-2">
+                          <button
+                            type="submit"
+                            className="btn btn-sm btn-primary"
+                            disabled={saving || !commentValid}
+                          >
+                            {saving ? 'Сохраняем…' : 'Сохранить'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary"
+                            disabled={saving}
+                            onClick={closeForm}
+                          >
+                            Отмена
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                   <div className="journal-action">
                     {n.acknowledged_at ? (
@@ -103,14 +164,16 @@ export function NotificationsPage() {
                         Меры приняты
                       </span>
                     ) : (
-                      <button
-                        className="btn btn-sm btn-primary"
-                        disabled={pendingId !== null}
-                        onClick={() => void acknowledge(n.id)}
-                      >
-                        <CheckIcon />
-                        {pendingId === n.id ? 'Сохраняем…' : 'Принял меры'}
-                      </button>
+                      !editing && (
+                        <button
+                          className="btn btn-sm btn-primary"
+                          disabled={saving}
+                          onClick={() => openForm(n.id)}
+                        >
+                          <CheckIcon />
+                          Принял меры
+                        </button>
+                      )
                     )}
                   </div>
                 </li>

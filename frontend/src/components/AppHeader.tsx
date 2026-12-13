@@ -24,7 +24,8 @@ function roleNav(user: User): NavItem[] {
   if (user.role === 'analyst') {
     items.push({ route: '#analysis', label: 'Аналитика', key: 'analysis' });
   }
-  return items;
+  // API отчёта не доступен администратору — пункт меню скрываем.
+  return user.role === 'admin' ? items.filter((item) => item.key !== 'report') : items;
 }
 
 const roleLabels: Record<User['role'], string> = {
