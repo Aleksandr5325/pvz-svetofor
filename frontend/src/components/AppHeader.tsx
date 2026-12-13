@@ -9,26 +9,22 @@ interface NavItem {
 }
 
 function roleNav(user: User): NavItem[] {
-  const analystItems: NavItem[] = [
+  const items: NavItem[] = [
     { route: '#list', label: 'Список ПВЗ', key: 'list' },
     { route: '#map', label: 'Карта ПВЗ', key: 'map' },
     { route: '#dashboard', label: 'Дашборд', key: 'dashboard' },
     { route: '#report', label: 'Отчёт', key: 'report' },
-    { route: '#notifications', label: 'Уведомления', key: 'notifications' },
-    { route: '#analysis', label: 'Аналитика', key: 'analysis' },
   ];
   if (user.role === 'operator') {
-    const common = analystItems.filter(
-      (i) => !['notifications', 'analysis'].includes(i.key),
-    );
-    const operatorItem: NavItem = {
-      route: '#operator',
-      label: 'Ввод операции',
-      key: 'operator',
-    };
-    return [...common, operatorItem];
+    items.push({ route: '#operator', label: 'Ввод операции', key: 'operator' });
   }
-  return analystItems;
+  if (user.role === 'supervisor') {
+    items.push({ route: '#notifications', label: 'Уведомления', key: 'notifications' });
+  }
+  if (user.role === 'analyst') {
+    items.push({ route: '#analysis', label: 'Аналитика', key: 'analysis' });
+  }
+  return items;
 }
 
 const roleLabels: Record<User['role'], string> = {
@@ -49,7 +45,8 @@ export function AppHeader({
 }) {
   const items: NavItem[] = user ? roleNav(user) : [];
   if (!user) items.push({ route: '#login', label: 'Вход', key: 'login' });
-  if (user?.role === 'admin') items.push({ route: '#admin', label: 'Панель администратора', key: 'admin' });
+  if (user?.role === 'admin')
+    items.push({ route: '#admin', label: 'Панель администратора', key: 'admin' });
   const activeKey =
     user?.role === 'operator' && route.name === 'operator' ? 'operator' : route.name;
   return (
@@ -67,23 +64,23 @@ export function AppHeader({
           </span>
           ПВЗ-Светофор
         </a>
-          <nav className="app-nav" aria-label="Основная навигация">
-            {items.map((item) => (
-              <a
-                key={item.key}
-                href={item.route}
-                className={`nav-item ${activeKey === item.key ? 'active' : ''}`}
-                aria-current={activeKey === item.key ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            ))}
-            {user && user.role !== 'admin' && (
-              <span className="nav-item text-secondary" aria-disabled="true">
-                Панель администратора
-              </span>
-            )}
-          </nav>
+        <nav className="app-nav" aria-label="Основная навигация">
+          {items.map((item) => (
+            <a
+              key={item.key}
+              href={item.route}
+              className={`nav-item ${activeKey === item.key ? 'active' : ''}`}
+              aria-current={activeKey === item.key ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          ))}
+          {user && user.role !== 'admin' && (
+            <span className="nav-item text-secondary" aria-disabled="true">
+              Панель администратора
+            </span>
+          )}
+        </nav>
         {user && (
           <div className="app-header__user">
             <span>

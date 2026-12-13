@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { Pvz } from '../types';
+import { useApiQuery } from '../hooks/useApiQuery';
+import { fetchSettings } from '../services/monitorApi';
 import { MapView } from './MapView';
+import { RequestError } from './RequestError';
+
 export function PvzMap({
   items,
   onSelect,
@@ -8,8 +12,14 @@ export function PvzMap({
   items: Pvz[];
   onSelect: (id: string) => void;
 }) {
-  const [radius, setRadius] = useState(1);
   const [showZones, setShowZones] = useState(true);
+  const {
+    data: settings,
+    loading,
+    error,
+    reload,
+  } = useApiQuery('network-settings', fetchSettings, 10000);
+  const radiusMeters = settings?.radius_meters ?? 0;
   return (
     <>
       <div className="panel-toolbar">
@@ -25,23 +35,19 @@ export function PvzMap({
             Зоны обслуживания
           </label>
         </div>
-        <label htmlFor="radius">Радиус</label>
-        <select
-          id="radius"
-          className="form-select control-narrow"
-          value={radius}
-          onChange={(e) => setRadius(Number(e.target.value))}
-        >
-          <option value={0.5}>0,5 км</option>
-          <option value={1}>1 км</option>
-          <option value={2}>2 км</option>
-          <option value={3}>3 км</option>
-        </select>
-        <span className="small text-secondary">
-          Условные круги, без учёта дорог и спроса
+        <span className="small text-secondary" role="status">
+          {loading && !settings
+            ? 'Загружаем радиус из настроек сети…'
+            : `Радиус зоны: ${radiusMeters.toLocaleString('ru-RU')} м (из настроек сети). Условные круги, без учёта дорог и спроса.`}
         </span>
       </div>
-      <MapView items={items} radius={radius} showZones={showZones} onSelect={onSelect} />
+      {error && <RequestError message={error} retry={reload} />}
+      <MapView
+        items={items}
+        radius={radiusMeters / 1000}
+        showZones={showZones && radiusMeters > 0}
+        onSelect={onSelect}
+      />
     </>
   );
 }

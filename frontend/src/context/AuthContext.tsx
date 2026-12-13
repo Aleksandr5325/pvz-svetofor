@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { currentUser, remember } from '../services/serverSession';
+import { currentUser } from '../services/serverSession';
+import { ApiError } from '../services/api';
+import { RequestError } from '../components/RequestError';
 import { changeSession } from '../adminApi';
 import type { User } from '../types';
 
@@ -15,30 +17,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
-  function update(value: User | null) { remember(value); setUser(value); }
+  const [attempt, setAttempt] = useState(0);
+  const [checkError, setCheckError] = useState('');
   useEffect(() => {
     let active = true;
-    currentUser().then(value => { if (active) update(value); })
-      .catch(() => { if (active) update(null); })
-      .finally(() => { if (active) setReady(true); });
-    function expire() { update(null); setExpired(true); }
+    currentUser()
+      .then((value) => {
+        if (active) setUser(value);
+      })
+      .catch((reason) => {
+        if (active && !(reason instanceof ApiError && reason.status === 401)) {
+          setCheckError(
+            reason instanceof Error ? reason.message : 'Не удалось проверить вход.',
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    function expire() {
+      setUser(null);
+      setExpired(true);
+    }
     window.addEventListener('session-expired', expire);
-    return () => { active = false; window.removeEventListener('session-expired', expire); };
-  }, []);
+    return () => {
+      active = false;
+      window.removeEventListener('session-expired', expire);
+    };
+  }, [attempt]);
   async function login(email: string, password: string) {
-    await changeSession('/auth/login', {email, password});
+    await changeSession('/auth/login', { email, password });
     const value = await currentUser();
-    update(value); setExpired(false); setError('');
+    setUser(value);
+    setExpired(false);
+    setError('');
     return value;
   }
   async function logout() {
-    try { await changeSession('/auth/logout'); update(null); setError(''); }
-    catch { setError('Не удалось выйти. Попробуйте ещё раз.'); }
+    try {
+      await changeSession('/auth/logout');
+      setUser(null);
+      setError('');
+    } catch {
+      setError('Не удалось выйти. Попробуйте ещё раз.');
+    }
   }
-  return <AuthContext.Provider value={{user, sessionExpired: expired, login, logout}}>
-    {error && <p role="alert">{error}</p>}
-    {ready ? children : <p>Проверяем вход…</p>}
-  </AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, sessionExpired: expired, login, logout }}>
+      {error && <p role="alert">{error}</p>}
+      {checkError ? (
+        <RequestError
+          message={checkError}
+          retry={() => {
+            setCheckError('');
+            setReady(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : ready ? (
+        children
+      ) : (
+        <p>Проверяем вход…</p>
+      )}
+    </AuthContext.Provider>
+  );
 }
 export function useAuth() {
   const value = useContext(AuthContext);

@@ -1,198 +1,147 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { OperationType, ReportRow, User } from '../types';
-import { getPvzByRole } from '../services/pvzService';
-import { exportCsv, getReport } from '../services/reportService';
+import { useMemo, useState } from 'react';
+import type { User } from '../types';
+import { useLoadReport } from '../hooks/useLoadReport';
+import { errorMessage } from '../hooks/useApiQuery';
+import { hourlySlots, reportHourStart } from '../lib/reportView';
+import { fetchLoadCsv, type OverloadHour } from '../services/monitorApi';
+import { KpiCards } from '../components/KpiCards';
+import { LoadFilterFields } from '../components/LoadFilterFields';
+import { OverloadMeasure } from '../components/OverloadMeasure';
 import { ReportTable } from '../components/ReportTable';
-import { EmptyState } from '../components/EmptyState';
+import { RequestError } from '../components/RequestError';
 import { Skeleton } from '../components/Skeleton';
-import { ChartIcon, DownloadIcon } from '../components/icons';
-
-const typeLabels: Record<OperationType | '', string> = {
-  receipt: 'Приёмка',
-  issuance: 'Выдача',
-  return: 'Возврат',
-  '': 'Все типы',
-};
 
 export function ReportPage({ user }: { user: User }) {
-  const pvzs = useMemo(() => getPvzByRole(user), [user]);
-  const regions = useMemo(() => [...new Set(pvzs.map((p) => p.region))].sort(), [pvzs]);
-  const [from, setFrom] = useState('2026-07-01');
-  const [to, setTo] = useState('2026-07-01');
-  const [region, setRegion] = useState('');
-  const [operationType, setOperationType] = useState<OperationType | ''>('');
+  const { points, regions, available, filters, valid, report, setSelection } =
+    useLoadReport(user, false);
+  const [includeClosed, setIncludeClosed] = useState(false);
+  const [csv, setCsv] = useState<{ pending: boolean; error?: string }>({
+    pending: false,
+  });
+  const [action, setAction] = useState<OverloadHour>();
+  const rows = report.data?.rows;
+  const displayRows = useMemo(() => {
+    if (!rows) return [];
+    if (!includeClosed || !filters.pvz_id) return rows;
+    return hourlySlots(rows, filters.from, filters.to).map(
+      ({ date, hour, row }) =>
+        row ?? {
+          date,
+          hour,
+          pvz_id: filters.pvz_id,
+          ops: null,
+          capacity: null,
+          load: null,
+        },
+    );
+  }, [rows, includeClosed, filters.from, filters.to, filters.pvz_id]);
 
-  const regionPvzs = useMemo(
-    () => (!region ? pvzs : pvzs.filter((p) => p.region === region)),
-    [pvzs, region],
-  );
-  const [pvzId, setPvzId] = useState(pvzs[0]?.id ?? '');
-
-  // При смене региона выбираем первый доступный ПВЗ.
-  useEffect(() => {
-    if (regionPvzs.length && !regionPvzs.some((p) => p.id === pvzId))
-      setPvzId(regionPvzs[0].id);
-  }, [regionPvzs, pvzId]);
-
-  const [rows, setRows] = useState<ReportRow[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!pvzId) return;
-    let alive = true;
-    setLoading(true);
-    void getReport({ pvzId, from, to, region, operationType }).then((r) => {
-      if (alive) {
-        setRows(r);
-        setLoading(false);
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, [pvzId, from, to, region, operationType]);
-
-  function downloadCsv() {
-    const csv = exportCsv(rows, pvzId);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `report-${pvzId}-${from}-${to}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  async function download() {
+    setCsv({ pending: true });
+    try {
+      const url = URL.createObjectURL(await fetchLoadCsv(filters));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `load-${filters.from}-${filters.to}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCsv({ pending: false });
+    } catch (reason) {
+      setCsv({ pending: false, error: errorMessage(reason) });
+    }
   }
 
-  const selectedName = regionPvzs.find((p) => p.id === pvzId)?.name ?? '';
-
   return (
-    <div>
+    <>
       <div className="page-head">
         <div>
           <h1>Отчёт по загрузке</h1>
-          <p className="page-sub mb-0">Часовая загрузка ПВЗ по выбранному периоду</p>
+          <p className="page-sub mb-0">Почасовая загрузка пунктов выдачи</p>
         </div>
         <button
           className="btn btn-outline-secondary"
-          onClick={downloadCsv}
-          disabled={!rows.length}
+          onClick={() => void download()}
+          disabled={!report.data || csv.pending}
         >
-          <DownloadIcon />
-          Скачать CSV
+          {csv.pending ? 'Скачиваем…' : 'Скачать CSV'}
         </button>
       </div>
-
-      <section className="panel-workspace" aria-label="Отчёт">
-        <div className="filters">
-          <div className="row g-3">
-            <div className="col-6 col-md-2">
-              <label className="form-label" htmlFor="r-from">
-                С даты
-              </label>
-              <input
-                id="r-from"
-                type="date"
-                className="form-control"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </div>
-            <div className="col-6 col-md-2">
-              <label className="form-label" htmlFor="r-to">
-                По дату
-              </label>
-              <input
-                id="r-to"
-                type="date"
-                className="form-control"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </div>
-            <div className="col-6 col-md-3">
-              <label className="form-label" htmlFor="r-region">
-                Регион
-              </label>
-              <select
-                id="r-region"
-                className="form-select"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-              >
-                <option value="">Все регионы</option>
-                {regions.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </div>
-            <div className="col-6 col-md-3">
-              <label className="form-label" htmlFor="r-pvz">
-                ПВЗ
-              </label>
-              <select
-                id="r-pvz"
-                className="form-select"
-                value={pvzId}
-                onChange={(e) => setPvzId(e.target.value)}
-              >
-                {regionPvzs.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.id} · {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="col-6 col-md-2">
-              <label className="form-label" htmlFor="r-type">
-                Тип операции
-              </label>
-              <select
-                id="r-type"
-                className="form-select"
-                value={operationType}
-                onChange={(e) => setOperationType(e.target.value as OperationType | '')}
-              >
-                {(Object.keys(typeLabels) as Array<OperationType | ''>).map((t) => (
-                  <option key={t} value={t}>
-                    {typeLabels[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
+      {csv.error && (
+        <RequestError
+          message={csv.error}
+          retry={report.data && !csv.pending ? () => void download() : undefined}
+        />
+      )}
+      <section className="panel-workspace mb-3" aria-label="Фильтры отчёта">
+        <LoadFilterFields
+          filters={filters}
+          regions={regions}
+          available={available}
+          dashboard={false}
+          change={(next) => {
+            setAction(undefined);
+            setSelection(next);
+          }}
+        />
         <div className="workspace-bar">
-          <span>
-            <span className="pvz-code">{pvzId}</span>
-            {selectedName && ` · ${selectedName}`}
-          </span>
-          {rows.some((r) => r.loadPercent === 200) && (
-            <span className="load-badge status-busy" title="Проверка инварианта T1">
-              Инвариант T1 подтверждён: 200%, 0% и 25% (
-              {rows.filter((r) => r.loadPercent === 0).length} строка 0%,{' '}
-              {rows.filter((r) => r.loadPercent === 25).length} строка 25%)
-            </span>
-          )}
-          <span className="small text-secondary" role="status">
-            {loading ? 'Считаем…' : `Строк: ${rows.length}`}
+          <label>
+            <input
+              type="checkbox"
+              className="form-check-input me-2"
+              checked={includeClosed}
+              disabled={!filters.pvz_id}
+              onChange={(e) => setIncludeClosed(e.target.checked)}
+            />
+            Показать закрытые часы
+          </label>
+          <span className="small text-secondary">
+            В CSV входят только рабочие часы. Для показа закрытых часов выберите ПВЗ.
           </span>
         </div>
-
-        {loading ? (
-          <Skeleton label="Считаем…" rows={5} />
-        ) : rows.length === 0 ? (
-          <EmptyState icon={<ChartIcon size={28} />} title="Нет данных">
-            За выбранный период по этому ПВЗ нет записей. Измените даты или фильтры.
-          </EmptyState>
-        ) : (
-          <ReportTable rows={rows} />
-        )}
       </section>
-      <footer className="ops-footnote">
-        Мок-отчёт. Для ПВЗ-001 на 01.07.2026 инвариант T1: часы с загрузкой 200%, 0% и
-        25%. CSV соответствует <code>testdata/t1/expected_load.csv</code>.
-      </footer>
-    </div>
+      {points.error && <RequestError message={points.error} retry={points.reload} />}
+      {report.error && <RequestError message={report.error} retry={report.reload} />}
+      {!valid && <p>Укажите корректный период: дата начала не позже даты окончания.</p>}
+      {!points.loading && !points.error && !available.length && <p>Нет доступных ПВЗ.</p>}
+      {points.loading || (report.loading && !report.data) ? (
+        <Skeleton label="Считаем…" rows={5} />
+      ) : null}
+      {report.data && <KpiCards {...report.data.kpi} />}
+      {action && (
+        <OverloadMeasure
+          key={`${action.pvz_id}:${action.hour_start}`}
+          hour={action}
+          onClose={() => setAction(undefined)}
+        />
+      )}
+      {report.data && (
+        <section className="panel-workspace" aria-label="Отчёт">
+          {displayRows.length ? (
+            <ReportTable
+              rows={displayRows}
+              points={points.items}
+              onPlan={
+                user.role === 'supervisor'
+                  ? (row) => {
+                      if (row.ops === null) return;
+                      setAction({
+                        pvz_id: row.pvz_id,
+                        hour_start: reportHourStart({ ...row, ops: row.ops }),
+                      });
+                      requestAnimationFrame(() =>
+                        document
+                          .getElementById('overload-measure')
+                          ?.scrollIntoView({ block: 'nearest' }),
+                      );
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <p className="workspace-body mb-0">За выбранный период нет рабочих часов.</p>
+          )}
+        </section>
+      )}
+    </>
   );
 }

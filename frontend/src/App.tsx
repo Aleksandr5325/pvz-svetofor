@@ -2,7 +2,6 @@ import { AdminPage } from './adminMain';
 import { AppHeader } from './components/AppHeader';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useRoute } from './hooks/useRoute';
-import { getPvzByRole } from './services/pvzService';
 import { PvzPage } from './pages/PvzPage';
 import { LoginPage } from './pages/LoginPage';
 import { OperatorPage } from './pages/OperatorPage';
@@ -22,7 +21,6 @@ export default function App() {
 function Shell() {
   const route = useRoute();
   const { user, sessionExpired, logout } = useAuth();
-  const pvz = user ? getPvzByRole(user) : [];
 
   // Оболочка для публичных/защищённых маршрутов.
   if (sessionExpired) {
@@ -53,7 +51,9 @@ function Shell() {
       <main className="container-xl py-3 py-md-4">
         <div key={route.name} className="page-enter">
           {route.name === 'admin' ? (
-            user.role === 'admin' ? <AdminPage /> : (
+            user.role === 'admin' ? (
+              <AdminPage />
+            ) : (
               <section className="panel-workspace p-3">
                 <h1>Доступ ограничен</h1>
                 <p>Справочники доступны только администратору.</p>
@@ -61,7 +61,7 @@ function Shell() {
               </section>
             )
           ) : route.name === 'list' || route.name === 'map' ? (
-            <PvzPage view={route.name} itemsOverride={pvz} />
+            <PvzPage view={route.name} />
           ) : route.name === 'operator' && user ? (
             <OperatorPage user={user} />
           ) : route.name === 'dashboard' && user ? (
@@ -69,14 +69,32 @@ function Shell() {
           ) : route.name === 'report' && user ? (
             <ReportPage user={user} />
           ) : route.name === 'notifications' ? (
-            <NotificationsPage />
+            user.role === 'supervisor' ? (
+              <NotificationsPage />
+            ) : (
+              <AccessDenied text="Оповещения доступны только супервайзеру." />
+            )
           ) : route.name === 'analysis' ? (
-            <AnalysisPage />
+            user.role === 'analyst' ? (
+              <AnalysisPage />
+            ) : (
+              <AccessDenied text="Анализ сети доступен только аналитику." />
+            )
           ) : (
-            <PvzPage view="list" itemsOverride={pvz} />
+            <PvzPage view="list" />
           )}
         </div>
       </main>
     </>
+  );
+}
+
+function AccessDenied({ text }: { text: string }) {
+  return (
+    <section className="panel-workspace p-3" role="alert">
+      <h1>Доступ ограничен</h1>
+      <p>{text}</p>
+      <a href="#list">К списку ПВЗ</a>
+    </section>
   );
 }

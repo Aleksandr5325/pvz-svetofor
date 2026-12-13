@@ -14,6 +14,8 @@ export const statusColors: Record<LoadStatus, string> = {
   unknown: '#697581',
 };
 export function getLoad(pvz: Pvz): number | null {
+  if (pvz.loadPercent !== undefined)
+    return pvz.loadPercent === null ? null : pvz.loadPercent / 100;
   if (
     pvz.capacity === null ||
     pvz.capacity <= 0 ||
@@ -27,10 +29,14 @@ export function getLoad(pvz: Pvz): number | null {
 }
 export function getStatus(pvz: Pvz): LoadStatus {
   if (!pvz.isOpen) return 'closed';
+  if (pvz.loadPercent !== undefined) return getLoadStatus(pvz.loadPercent);
   const load = getLoad(pvz);
-  if (load === null) return 'unknown';
-  if (load > 1) return 'overloaded';
-  if (load >= 0.7) return 'busy';
+  return getLoadStatus(load === null ? null : load * 100);
+}
+export function getLoadStatus(percent: number | null): LoadStatus {
+  if (percent === null) return 'unknown';
+  if (percent > 100) return 'overloaded';
+  if (percent >= 70) return 'busy';
   return 'normal';
 }
 export function formatLoad(pvz: Pvz): string {
