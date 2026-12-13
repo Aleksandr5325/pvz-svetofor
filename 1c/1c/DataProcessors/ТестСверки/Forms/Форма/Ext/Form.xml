@@ -35,6 +35,16 @@
 			<ContextMenu name="ЧасПикаПоКонтекстноеМеню" id="26"/>
 			<ExtendedTooltip name="ЧасПикаПоРасширеннаяПодсказка" id="27"/>
 		</InputField>
+		<Button name="ЗагрузитьИСверитьНабор" id="42">
+			<Type>UsualButton</Type>
+			<CommandName>Form.Command.ЗагрузитьИСверитьНабор</CommandName>
+			<ExtendedTooltip name="ЗагрузитьИСверитьНаборРасширеннаяПодсказка" id="43"/>
+		</Button>
+		<Button name="ЗагрузитьСправочники" id="40">
+			<Type>UsualButton</Type>
+			<CommandName>Form.Command.ЗагрузитьСправочники</CommandName>
+			<ExtendedTooltip name="ЗагрузитьСправочникиРасширеннаяПодсказка" id="41"/>
+		</Button>
 		<Button name="ЗагрузитьОперации" id="7">
 			<Type>UsualButton</Type>
 			<CommandName>Form.Command.ЗагрузитьОперации</CommandName>
@@ -227,6 +237,30 @@
 				</v8:item>
 			</Title>
 			<Action>Синхронизировать</Action>
+		</Command>
+		<Command name="ЗагрузитьСправочники" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить справочники</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить регионы, ПВЗ, расписание и историю мощности из папки набора</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗагрузитьСправочники</Action>
+		</Command>
+		<Command name="ЗагрузитьИСверитьНабор" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить и сверить набор</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ЗагрузитьИСверитьНабор</Action>
 		</Command>
 	</Commands>
 </Form>

@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcssch="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
+		<AutoFill>false</AutoFill>
+	</AutoCommandBar>
+	<ChildItems>
+		<Table name="Список" id="1">
+			<Representation>List</Representation>
+			<AutoInsertNewRow>true</AutoInsertNewRow>
+			<DataPath>Список</DataPath>
+			<RowPictureDataPath>Список.DefaultPicture</RowPictureDataPath>
+			<CommandBarLocation>Top</CommandBarLocation>
+			<AutoCommandBar name="СписокКоманднаяПанель" id="2"/>
+			<ContextMenu name="СписокКонтекстноеМеню" id="3"/>
+			<ExtendedTooltip name="СписокРасширеннаяПодсказка" id="4"/>
+			<ChildItems>
+				<LabelField name="СписокНаименование" id="5">
+					<DataPath>Список.Наименование</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Наименование</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокНаименованиеКонтекстноеМеню" id="6"/>
+					<ExtendedTooltip name="СписокНаименованиеРасширеннаяПодсказка" id="7"/>
+				</LabelField>
+				<LabelField name="СписокИдентификаторПВЗ" id="8">
+					<DataPath>Список.ИдентификаторПВЗ</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>id_pvz</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокИдентификаторПВЗКонтекстноеМеню" id="9"/>
+					<ExtendedTooltip name="СписокИдентификаторПВЗРасширеннаяПодсказка" id="10"/>
+				</LabelField>
+				<LabelField name="СписокАдрес" id="11">
+					<DataPath>Список.Адрес</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Адрес</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокАдресКонтекстноеМеню" id="12"/>
+					<ExtendedTooltip name="СписокАдресРасширеннаяПодсказка" id="13"/>
+				</LabelField>
+				<LabelField name="СписокРегион" id="14">
+					<DataPath>Список.Регион</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Регион</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокРегионКонтекстноеМеню" id="15"/>
+					<ExtendedTooltip name="СписокРегионРасширеннаяПодсказка" id="16"/>
+				</LabelField>
+				<LabelField name="СписокДатаОткрытия" id="17">
+					<DataPath>Список.ДатаОткрытия</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Дата открытия</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокДатаОткрытияКонтекстноеМеню" id="18"/>
+					<ExtendedTooltip name="СписокДатаОткрытияРасширеннаяПодсказка" id="19"/>
+				</LabelField>
+				<LabelField name="СписокДатаЗакрытия" id="20">
+					<DataPath>Список.ДатаЗакрытия</DataPath>
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Дата закрытия</v8:content>
+						</v8:item>
+					</Title>
+					<ContextMenu name="СписокДатаЗакрытияКонтекстноеМеню" id="21"/>
+					<ExtendedTooltip name="СписокДатаЗакрытияРасширеннаяПодсказка" id="22"/>
+				</LabelField>
+			</ChildItems>
+		</Table>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Список" id="1">
+			<Type>
+				<v8:Type>cfg:DynamicList</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+			<Settings xsi:type="DynamicList">
+				<ManualQuery>true</ManualQuery>
+				<DynamicDataRead>true</DynamicDataRead>
+				<MainTable>Catalog.ПВЗ</MainTable>
+				<QueryText>ВЫБРАТЬ
+	ПВЗ.Ссылка КАК Ссылка,
+	ПВЗ.Наименование КАК Наименование,
+	ВЫБОР
+		КОГДА ПВЗ.Код ПОДОБНО "PVZ-%"
+			ТОГДА ПВЗ.Код
+		КОГДА ПВЗ.Наименование ПОДОБНО "PVZ-%"
+			ТОГДА ПВЗ.Наименование
+		ИНАЧЕ ПВЗ.Код
+	КОНЕЦ КАК ИдентификаторПВЗ,
+	ПВЗ.Адрес КАК Адрес,
+	ПВЗ.Регион КАК Регион,
+	ПВЗ.ДатаОткрытия КАК ДатаОткрытия,
+	ПВЗ.ДатаЗакрытия КАК ДатаЗакрытия
+ИЗ
+	Справочник.ПВЗ КАК ПВЗ</QueryText>
+			</Settings>
+		</Attribute>
+	</Attributes>
+</Form>
