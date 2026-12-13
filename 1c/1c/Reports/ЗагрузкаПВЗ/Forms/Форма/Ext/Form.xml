@@ -1,0 +1,168 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcssch="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+	<ReportFormType>Main</ReportFormType>
+	<AutoShowState>Auto</AutoShowState>
+	<ReportResultViewMode>Auto</ReportResultViewMode>
+	<ViewModeApplicationOnSetReportResult>Auto</ViewModeApplicationOnSetReportResult>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1"/>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<InputField name="ДатаС" id="1">
+			<DataPath>ДатаС</DataPath>
+			<ContextMenu name="ДатаСКонтекстноеМеню" id="9"/>
+			<ExtendedTooltip name="ДатаСРасширеннаяПодсказка" id="10"/>
+		</InputField>
+		<InputField name="ДатаПо" id="2">
+			<DataPath>ДатаПо</DataPath>
+			<ContextMenu name="ДатаПоКонтекстноеМеню" id="12"/>
+			<ExtendedTooltip name="ДатаПоРасширеннаяПодсказка" id="13"/>
+		</InputField>
+		<InputField name="Регион" id="3">
+			<DataPath>Регион</DataPath>
+			<ContextMenu name="РегионКонтекстноеМеню" id="15"/>
+			<ExtendedTooltip name="РегионРасширеннаяПодсказка" id="16"/>
+		</InputField>
+		<InputField name="Пункт" id="4">
+			<DataPath>Пункт</DataPath>
+			<ContextMenu name="ПунктКонтекстноеМеню" id="18"/>
+			<ExtendedTooltip name="ПунктРасширеннаяПодсказка" id="19"/>
+		</InputField>
+		<InputField name="ТипОперации" id="5">
+			<DataPath>ТипОперации</DataPath>
+			<ContextMenu name="ТипОперацииКонтекстноеМеню" id="21"/>
+			<ExtendedTooltip name="ТипОперацииРасширеннаяПодсказка" id="22"/>
+		</InputField>
+		<Button name="Сформировать" id="6">
+			<Type>UsualButton</Type>
+			<CommandName>Form.Command.Сформировать</CommandName>
+			<ExtendedTooltip name="СформироватьРасширеннаяПодсказка" id="24"/>
+		</Button>
+		<Button name="ВыгрузитьCSV" id="7">
+			<Type>UsualButton</Type>
+			<CommandName>Form.Command.ВыгрузитьCSV</CommandName>
+			<ExtendedTooltip name="ВыгрузитьCSVРасширеннаяПодсказка" id="25"/>
+		</Button>
+		<Button name="ЗагрузитьCSVОфлайн" id="28">
+			<Type>UsualButton</Type>
+			<CommandName>Form.Command.ЗагрузитьCSVОфлайн</CommandName>
+			<ExtendedTooltip name="ЗагрузитьCSVОфлайнРасширеннаяПодсказка" id="29"/>
+		</Button>
+		<SpreadSheetDocumentField name="Результат" id="8">
+			<DataPath>Результат</DataPath>
+			<ReadOnly>true</ReadOnly>
+			<ContextMenu name="РезультатКонтекстноеМеню" id="26"/>
+			<ExtendedTooltip name="РезультатРасширеннаяПодсказка" id="27"/>
+		</SpreadSheetDocumentField>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Отчет" id="1">
+			<Type>
+				<v8:Type>cfg:ReportObject.ЗагрузкаПВЗ</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+		<Attribute name="ДатаС" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Начало периода</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>Date</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ДатаПо" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Конец периода</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>Date</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="Регион" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Регион</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>cfg:CatalogRef.Регионы</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="Пункт" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ПВЗ</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>cfg:CatalogRef.ПВЗ</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТипОперации" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Тип операции</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>cfg:EnumRef.ТипыОпераций</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="Результат" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузка ПВЗ</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+	</Attributes>
+	<Commands>
+		<Command name="Сформировать" id="1">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сформировать</v8:content>
+				</v8:item>
+			</Title>
+			<Action>Сформировать</Action>
+		</Command>
+		<Command name="ВыгрузитьCSV" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выгрузить CSV</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ВыгрузитьCSV</Action>
+		</Command>
+		<Command name="ЗагрузитьCSVОфлайн" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить CSV офлайн</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ЗагрузитьCSVОфлайн</Action>
+		</Command>
+	</Commands>
+</Form>

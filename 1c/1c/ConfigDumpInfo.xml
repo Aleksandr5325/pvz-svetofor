@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConfigDumpInfo xmlns="http://v8.1c.ru/8.3/xcf/dumpinfo" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" format="Hierarchical" version="2.21">
+	<ConfigVersions>
+		<Metadata name="Catalog.ПВЗ" id="aa15997c-970e-4bc0-a2c2-ea1248266261" configVersion="a6eb5ded1ba4403e89dcf48035eeacc300000000">
+			<Metadata name="Catalog.ПВЗ.Attribute.Адрес" id="0391a6c8-f0ff-4ad6-b72c-67e7241e6a0c"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание" id="0ce13283-7cde-4698-ba96-6973eef1968d"/>
+			<Metadata name="Catalog.ПВЗ.Attribute.ДатаОткрытия" id="11d71d3d-4df6-4c7e-965e-a5134326d6b9"/>
+			<Metadata name="Catalog.ПВЗ.Attribute.Регион" id="482ff293-e281-4c00-a4fe-406e3fc33ae9"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание.Attribute.МинутаЗакрытия" id="55417fe4-b9e8-47e9-9428-72cda77c0cf2"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание.Attribute.ЧасОткрытия" id="6fdd6eb1-e99c-42aa-8971-d6029a0536ad"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание.Attribute.ДеньНедели" id="94afe7dd-45b5-4e78-9843-278d6f548225"/>
+			<Metadata name="Catalog.ПВЗ.Attribute.ДатаЗакрытия" id="cd765520-42bc-46c9-a201-11066abed7c3"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание.Attribute.МинутаОткрытия" id="e9dbe8c4-1f9d-465d-a99a-e6aaf09ed1f6"/>
+			<Metadata name="Catalog.ПВЗ.TabularSection.Расписание.Attribute.ЧасЗакрытия" id="fb7de849-2ea9-409f-83e5-fcc9f788928d"/>
+		</Metadata>
+		<Metadata name="Catalog.ПВЗ.Form.ФормаСписка" id="3f4bff7d-eeb5-491f-bbb6-9c390f82fc14" configVersion="083b60477a7243909f38ce79a232aee900000000"/>
+		<Metadata name="Catalog.ПВЗ.Form.ФормаСписка.Form" id="3f4bff7d-eeb5-491f-bbb6-9c390f82fc14.0" configVersion="e289b8062ca2425b92d49876cead7dfc00000000"/>
+		<Metadata name="Catalog.ПВЗ.ObjectModule" id="aa15997c-970e-4bc0-a2c2-ea1248266261.0" configVersion="1d8d9e4520e14042bd9cd5eb8440db1400000000"/>
+		<Metadata name="Catalog.Регионы" id="fa12fd7e-6be4-43bc-9c19-2a796d5eedf3" configVersion="8eafe2b49fb560419dae8c617e0003f500000000"/>
+		<Metadata name="CommonModule.ИмпортОпераций" id="936a6293-e89e-49a2-8713-9dafe5128e29" configVersion="463d29a9b32f7142b62c521a6fbc886000000000"/>
+		<Metadata name="CommonModule.ИмпортОпераций.Module" id="936a6293-e89e-49a2-8713-9dafe5128e29.0" configVersion="4b7de9a2994bdd4ba7010620f367162600000000"/>
+		<Metadata name="CommonModule.ОбменОперациями" id="f291dada-949b-479f-8eff-999a8ad5ff0e" configVersion="68174f98dd9b424fa6f8435a32de82db00000000"/>
+		<Metadata name="CommonModule.ОбменОперациями.Module" id="f291dada-949b-479f-8eff-999a8ad5ff0e.0" configVersion="c3e76d395c846544ab42944c1ce2e74900000000"/>
+		<Metadata name="CommonModule.РасчетЗагрузки" id="2cf2a989-0b74-442e-bee3-a2f7824facde" configVersion="b108f5926904084a8ff0d42a20a51fb600000000"/>
+		<Metadata name="CommonModule.РасчетЗагрузки.Module" id="2cf2a989-0b74-442e-bee3-a2f7824facde.0" configVersion="886c9372e11d174297023d32f968667200000000"/>
+		<Metadata name="Configuration.Конфигурация" id="8041beb5-90ed-4882-9da6-c00e279239d9" configVersion="37658ce8da7ff548af1ae0572194868e00000000"/>
+		<Metadata name="Constant.АдресСервера" id="48c19e97-ef48-439c-8a9c-4fe6803e7b8a" configVersion="026b303664f7894583ce85ed879f055600000000"/>
+		<Metadata name="Constant.КлючAPI" id="0463c375-f1d5-4b24-8800-da1e3df8954b" configVersion="45e1126024c3e24f82b1d780c292e56400000000"/>
+		<Metadata name="Constant.КурсорОбмена" id="b47780a2-57c7-4904-bb83-2687dad6577a" configVersion="ce1e706a303a1947a6b2c0e692284a0b00000000"/>
+		<Metadata name="Constant.ПорогПерегрузки" id="8d530fc3-6efd-4d10-9707-c0d0658ae582" configVersion="3f70fa7d0c01d44b82751e2b0a7bfc4300000000"/>
+		<Metadata name="Constant.РазмерПорции" id="e62f2ed1-1c2c-48cd-bf4c-ba863eace81a" configVersion="b236594ae331ed4cbf0fcbaaf330d95600000000"/>
+		<Metadata name="Constant.ЧасПикаПо" id="a2e04420-ea99-4123-a16f-1ecbe4b6e169" configVersion="b758947b16adef438686191e3148270200000000"/>
+		<Metadata name="Constant.ЧасПикаС" id="3a4bbf53-6f2a-4f63-b888-b92350765e7d" configVersion="f47b2f7f9eb7494e92841221f7be847a00000000"/>
+		<Metadata name="DataProcessor.ТестСверки" id="c9cdfe34-a5f4-4afc-87e2-267b00b5b074" configVersion="586143d81a12e943aa39a660ae6c331300000000"/>
+		<Metadata name="DataProcessor.ТестСверки.Form.Форма" id="2b188015-c9b5-469d-9ff1-7f280ad666e5" configVersion="ced78675dd67984ca7977639814fdd9400000000"/>
+		<Metadata name="DataProcessor.ТестСверки.Form.Форма.Form" id="2b188015-c9b5-469d-9ff1-7f280ad666e5.0" configVersion="113c5d0602cb7949a9ac421ca00d8b7e00000000"/>
+		<Metadata name="Enum.ИсточникиОпераций" id="0bb0c83f-77eb-4623-8af7-b2ddedefca2b" configVersion="e448db04435bff459409bb2ef9b6a90000000000">
+			<Metadata name="Enum.ИсточникиОпераций.EnumValue.CSV" id="79d1e85c-f29b-4b62-a15f-209515a97d6f"/>
+			<Metadata name="Enum.ИсточникиОпераций.EnumValue.Оператор" id="9c577fa0-bd91-4aa1-8b9c-df055fdf41d8"/>
+			<Metadata name="Enum.ИсточникиОпераций.EnumValue.Терминал" id="b19af8f7-b42b-4eab-bba2-c2fdc75f658b"/>
+		</Metadata>
+		<Metadata name="Enum.ТипыОпераций" id="58c35ad3-00ee-4605-b4df-29d44d55ac7f" configVersion="f85ef5887d142a41a699009fb5d36e9600000000">
+			<Metadata name="Enum.ТипыОпераций.EnumValue.Возврат" id="b12383e2-d905-4286-91d8-094aa23b297f"/>
+			<Metadata name="Enum.ТипыОпераций.EnumValue.Выдача" id="f2aa7a10-e689-447a-89fe-f7c5f2fb1234"/>
+			<Metadata name="Enum.ТипыОпераций.EnumValue.Прием" id="ffd4fd33-a5bb-4bc5-a863-286c7d622cdf"/>
+		</Metadata>
+		<Metadata name="InformationRegister.МощностьПВЗ" id="e25e8da6-608a-4f0a-9571-ab0803e5413f" configVersion="424b88e81b7591489ea47420d21e717300000000">
+			<Metadata name="InformationRegister.МощностьПВЗ.Resource.Мощность" id="6b46a923-af5c-43c2-b046-024d69c39ed9"/>
+			<Metadata name="InformationRegister.МощностьПВЗ.Dimension.ПВЗ" id="fdab7783-b441-4f89-9854-bb72a3ac4e79"/>
+			<Metadata name="InformationRegister.МощностьПВЗ.Resource.ИзЭталона" id="ffb58ec7-a7fb-4f8a-ac25-5b222709f062"/>
+		</Metadata>
+		<Metadata name="InformationRegister.ОперацииПВЗ" id="2c9d2b9a-7c2e-4d43-9a70-fee226c78257" configVersion="183c2f0412b0f243991d027d77c06ffc00000000">
+			<Metadata name="InformationRegister.ОперацииПВЗ.Resource.ТипОперации" id="0249f8a5-9353-405f-b547-abc049837f09"/>
+			<Metadata name="InformationRegister.ОперацииПВЗ.Dimension.ИдОперации" id="a92be084-b18a-45fe-95da-4d5f4634c1de"/>
+			<Metadata name="InformationRegister.ОперацииПВЗ.Attribute.ВремяСобытия" id="b097fb13-9808-4faa-b706-3b634a149245"/>
+			<Metadata name="InformationRegister.ОперацииПВЗ.Resource.Отменена" id="c8c75e03-eb7d-4728-b8fc-c39f8823b73e"/>
+			<Metadata name="InformationRegister.ОперацииПВЗ.Attribute.ПВЗ" id="d067364e-b034-44c4-acd3-06ca3d379fb5"/>
+			<Metadata name="InformationRegister.ОперацииПВЗ.Resource.Источник" id="dc40d176-13d9-4ced-9b11-25231910e2b7"/>
+		</Metadata>
+		<Metadata name="InformationRegister.ОшибкиИмпорта" id="06595fbb-d5df-44f1-b56f-37997105209a" configVersion="9a76198b57d74d43a2e3d1317341507b00000000">
+			<Metadata name="InformationRegister.ОшибкиИмпорта.Dimension.НомерСтрокиCSV" id="1d88cf33-1a4d-45b6-8480-fa5c508a9ce1"/>
+			<Metadata name="InformationRegister.ОшибкиИмпорта.Dimension.Хеш" id="52c0feec-40e0-4647-b849-c54a642e8c55"/>
+			<Metadata name="InformationRegister.ОшибкиИмпорта.Resource.Строка" id="e9cd7fbe-2ccc-40eb-9f2b-b146f506cc2d"/>
+			<Metadata name="InformationRegister.ОшибкиИмпорта.Resource.Причина" id="fcbbb9ec-6503-4d3c-b133-2a2c7c0627bd"/>
+		</Metadata>
+		<Metadata name="InformationRegister.ПакетыИмпорта" id="5a14eace-35d0-4d73-a289-63ccf1625748" configVersion="af253b66ecc0be448bbeb535cbafa39500000000">
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.Отклонено" id="388c52ee-6a98-4b8e-a898-c90da4f6d8c7"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.Дубли" id="5d166eb6-93ea-4977-9a3a-57954c8fe0e5"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.Источник" id="8a403ceb-cf41-4e78-bae2-97c8d6bfc8b9"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.ИмяФайла" id="97b88a6b-d220-4afc-9772-a5dbdffb3cec"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Dimension.Хеш" id="a30034ef-1a8f-42af-9c95-8a8e985a1864"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.ДатаЗагрузки" id="ae272bef-9aa2-4bf8-90ea-d83d8fca2399"/>
+			<Metadata name="InformationRegister.ПакетыИмпорта.Resource.Принято" id="d0c58a30-292c-45f0-99d2-e2adb7e6b620"/>
+		</Metadata>
+		<Metadata name="Language.Русский" id="1eadb475-8164-45e2-8997-8b7c619b91e8" configVersion="970d8aa3400c8f4994807cdfda28171f00000000"/>
+		<Metadata name="Report.ЗагрузкаПВЗ" id="a4d080a2-80cc-4fd1-bc9e-7f9cf8143c6d" configVersion="e3563656be50b744a44df545a67f51bb00000000"/>
+		<Metadata name="Report.ЗагрузкаПВЗ.Form.Форма" id="59e49db5-2fd7-49a2-bc79-5a1ab0a209ff" configVersion="74bd1c5495149a4282b03bbd939208cb00000000"/>
+		<Metadata name="Report.ЗагрузкаПВЗ.Form.Форма.Form" id="59e49db5-2fd7-49a2-bc79-5a1ab0a209ff.0" configVersion="712086c7656ddc448d4358008d9087e500000000"/>
+		<Metadata name="ScheduledJob.ОбменОперациями" id="c6355b00-5d58-49d4-9f27-9add8cf870d0" configVersion="bad0bda32321794297244d2407d7e94300000000"/>
+		<Metadata name="Subsystem.ПВЗ" id="580e72a3-b8c5-4f12-b603-8591fab76beb" configVersion="8e08ca2b7ae2de45931e0a1e87a35d2900000000"/>
+	</ConfigVersions>
+</ConfigDumpInfo>
