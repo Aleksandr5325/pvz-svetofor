@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { Pvz, PvzFiltersState } from '../types';
+import type { PvzFiltersState } from '../types';
 import type { View } from '../hooks/useRoute';
 import { usePvz } from '../hooks/usePvz';
-import { demoPeriod } from '../data/pvz';
 import { filterPvz, sortPvz } from '../lib/load';
 import { PvzSummary } from '../components/PvzSummary';
 import { PvzFilters } from '../components/PvzFilters';
@@ -11,39 +10,30 @@ import { PvzDetails } from '../components/PvzDetails';
 import { PvzMap } from '../components/PvzMap';
 import { LoadLegend } from '../components/LoadLegend';
 import { EmptyState } from '../components/EmptyState';
+import { RequestError } from '../components/RequestError';
 import { Skeleton } from '../components/Skeleton';
 import { RefreshIcon, SearchIcon } from '../components/icons';
 
 const defaultFilters: PvzFiltersState = { query: '', region: '', status: '', sort: 'id' };
 
-export function PvzPage({ view, itemsOverride }: { view: View; itemsOverride?: Pvz[] }) {
-  const { items, loading, error, reload } = usePvz();
-  const scoped = itemsOverride !== undefined ? itemsOverride : items;
-  const showLoading = itemsOverride !== undefined ? false : loading;
+export function PvzPage({ view }: { view: View }) {
+  const { items, loading, error, reload } = usePvz(10000);
   const [filters, setFilters] = useState(defaultFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectPvz = useCallback((id: string) => setSelectedId(id), []);
   const regions = useMemo(
-    () => [...new Set(scoped.map((item) => item.region))].sort(),
-    [scoped],
+    () => [...new Set(items.map((item) => item.region))].sort(),
+    [items],
   );
   const visible = useMemo(() => {
-    const filtered = filterPvz(scoped, filters.query, filters.region, filters.status);
+    const filtered = filterPvz(items, filters.query, filters.region, filters.status);
     return sortPvz(filtered, filters.sort);
-  }, [scoped, filters]);
+  }, [items, filters]);
   const selected = visible.find((item) => item.id === selectedId);
 
   function renderContent() {
-    if (showLoading) return <Skeleton label="Загрузка списка…" rows={5} />;
-    if (error)
-      return (
-        <div className="workspace-body" role="alert">
-          <div className="alert alert-danger mb-3">{error}</div>
-          <button className="btn btn-outline-secondary" onClick={reload}>
-            Повторить
-          </button>
-        </div>
-      );
+    if (loading && !items.length) return <Skeleton label="Загрузка списка…" rows={5} />;
+    if (error) return <RequestError message={error} retry={reload} />;
     if (visible.length === 0)
       return (
         <EmptyState
@@ -72,18 +62,14 @@ export function PvzPage({ view, itemsOverride }: { view: View; itemsOverride?: P
       <div className="page-head">
         <div>
           <h1>{view === 'list' ? 'Загрузка пунктов выдачи' : 'Карта пунктов выдачи'}</h1>
-          <p className="page-sub mb-0">{demoPeriod}</p>
+          <p className="page-sub mb-0">Текущий час · данные сервера, автообновление</p>
         </div>
-        <button
-          className="btn btn-outline-secondary"
-          disabled={showLoading}
-          onClick={reload}
-        >
+        <button className="btn btn-outline-secondary" disabled={loading} onClick={reload}>
           <RefreshIcon />
-          Обновить примеры
+          Обновить
         </button>
       </div>
-      <PvzSummary visible={visible} loading={showLoading} />
+      <PvzSummary visible={visible} loading={loading && !items.length} />
       <div className={selected ? 'row g-3 align-items-start' : undefined}>
         <div className={selected ? 'col-12 col-lg-8' : undefined}>
           <section className="panel-workspace" aria-label="ПВЗ">
@@ -91,8 +77,8 @@ export function PvzPage({ view, itemsOverride }: { view: View; itemsOverride?: P
               filters={filters}
               regions={regions}
               visibleCount={visible.length}
-              totalCount={scoped.length}
-              loading={showLoading}
+              totalCount={items.length}
+              loading={loading && !items.length}
               onChange={setFilters}
               onReset={() => setFilters(defaultFilters)}
             />
@@ -111,9 +97,9 @@ export function PvzPage({ view, itemsOverride }: { view: View; itemsOverride?: P
         )}
       </div>
       <footer className="ops-footnote">
-        Демонстрационные данные. Подключение к серверу ещё не выполнено; показатели не
-        обновляются в реальном времени. Загрузка = операции за час / пропускная
-        способность. Операции: приём, выдача, возврат.
+        Данные из <code>GET /api/v1/pvz</code> с учётом роли: оператор видит свои ПВЗ,
+        супервайзер — свой регион, аналитик — всю сеть. Загрузка считается сервером за
+        текущий час.
       </footer>
     </div>
   );

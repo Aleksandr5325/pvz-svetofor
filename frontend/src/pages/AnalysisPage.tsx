@@ -1,86 +1,123 @@
-import { useEffect, useState } from 'react';
-import type { CandidatePvz } from '../services/analysisService';
-import { getCandidatePvz } from '../services/analysisService';
+import { useCallback, useState } from 'react';
+import { useApiQuery } from '../hooks/useApiQuery';
+import { usePvz } from '../hooks/usePvz';
+import { fetchCandidates } from '../services/monitorApi';
+import { queryPath } from '../services/api';
+import { formatPercent, moscowDate } from '../lib/reportView';
+import { addDays } from '../lib/dates';
 import { EmptyState } from '../components/EmptyState';
+import { PeriodFields } from '../components/PeriodFields';
+import { RequestError } from '../components/RequestError';
 import { Skeleton } from '../components/Skeleton';
-import { ArrowUpRightIcon, ShieldCheckIcon } from '../components/icons';
+import { ShieldCheckIcon } from '../components/icons';
 
 export function AnalysisPage() {
-  const [candidates, setCandidates] = useState<CandidatePvz[]>([]);
-  const [loading, setLoading] = useState(true);
+  const today = moscowDate();
+  const [period, setPeriod] = useState(() => ({ from: addDays(today, -6), to: today }));
+  const valid = Boolean(period.from && period.to && period.from <= period.to);
+  const path = valid ? queryPath('/api/v1/analysis/candidates', period) : '';
+  const request = useCallback(
+    (signal: AbortSignal) => fetchCandidates(path, signal),
+    [path],
+  );
+  const { data, loading, error, reload } = useApiQuery(path, request);
+  const { items: points } = usePvz();
+  const names = new Map(points.map((p) => [p.id, p.name]));
 
-  useEffect(() => {
-    let alive = true;
-    void getCandidatePvz().then((c) => {
-      if (alive) {
-        setCandidates(c);
-        setLoading(false);
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const lists = [
+    {
+      kind: 'close' as const,
+      title: 'Проверить на закрытие',
+      hint: 'Низкая загрузка и сильное перекрытие зоны с соседним ПВЗ',
+    },
+    {
+      kind: 'open' as const,
+      title: 'Изучить под дополнительный пункт',
+      hint: 'Перегруженные ПВЗ без пересечения с соседними зонами',
+    },
+  ];
 
   return (
-    <div>
+    <>
       <div className="page-head">
         <div>
-          <h1>Кандидаты для проверки</h1>
-          <p className="page-sub mb-0">Результат анализа загрузки сети</p>
+          <h1>Анализ сети</h1>
+          <p className="page-sub mb-0">
+            Кандидаты за период · пороги берутся из настроек сети
+          </p>
+        </div>
+        <div className="d-flex gap-2 flex-wrap">
+          <PeriodFields
+            from={period.from}
+            to={period.to}
+            change={(part, value) => setPeriod((old) => ({ ...old, [part]: value }))}
+          />
         </div>
       </div>
-      <div className="criteria-plate mb-4">
-        Критерий: ПВЗ перегружен более чем в 15% рабочих часов или долго закрыт.
-      </div>
-
-      {loading && (
-        <section className="panel-workspace" aria-label="Кандидаты">
-          <Skeleton label="Анализируем…" rows={4} />
+      {!valid && <p>Укажите корректный период: дата начала не позже даты окончания.</p>}
+      {error && <RequestError message={error} retry={reload} />}
+      {loading && !data && (
+        <section className="panel-workspace">
+          <Skeleton label="Анализируем сеть…" rows={4} />
         </section>
       )}
-      {!loading && candidates.length === 0 && (
-        <section className="panel-workspace" aria-label="Кандидаты">
-          <EmptyState icon={<ShieldCheckIcon size={28} />} title="Кандидатов нет">
-            Все ПВЗ в норме.
+      {data && !data.has_data && (
+        <section className="panel-workspace">
+          <EmptyState icon={<ShieldCheckIcon size={28} />} title="Данных за период нет">
+            За выбранный период нет рассчитанной загрузки. Измените даты.
           </EmptyState>
         </section>
       )}
-      {!loading && candidates.length > 0 && (
-        <section className="panel-workspace" aria-label="Кандидаты">
-          <ul className="journal">
-            {candidates.map((c) => (
-              <li key={c.pvzId} className="journal-item status-danger">
-                <span className="pvz-code">{c.pvzId}</span>
-                <div className="journal-main">
-                  <div className="journal-text">{c.reason}</div>
-                </div>
-                <div className="journal-action d-flex align-items-center gap-2">
-                  <span className="load-badge status-danger">Требует проверки</span>
-                  <a
-                    className="btn btn-sm btn-outline-secondary"
-                    href="#dashboard"
-                    onClick={() => {
-                      try {
-                        sessionStorage.setItem('pvz:focus', c.pvzId);
-                      } catch {
-                        /* non-blocking */
-                      }
-                    }}
-                  >
-                    <ArrowUpRightIcon />
-                    Открыть в дашборде
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
+      {data && data.has_data && !data.candidates.length && (
+        <section className="panel-workspace">
+          <EmptyState icon={<ShieldCheckIcon size={28} />} title="Кандидатов нет">
+            Данные за период есть, но критериям не соответствует ни один ПВЗ.
+          </EmptyState>
         </section>
       )}
-      <footer className="ops-footnote">
-        Реальный источник — <code>GET /api/analysis/candidates</code> после подключения Go
-        API.
-      </footer>
-    </div>
+      {data &&
+        data.has_data &&
+        lists.map(({ kind, title, hint }) => {
+          const candidates = data.candidates.filter((c) => c.kind === kind);
+          return (
+            <section key={kind} className="panel-workspace mb-3" aria-label={title}>
+              <div className="workspace-body pb-0">
+                <h2 className="h5 mb-1">{title}</h2>
+                <p className="small text-secondary">{hint}</p>
+              </div>
+              {candidates.length ? (
+                <ul className="journal">
+                  {candidates.map((c) => (
+                    <li
+                      key={c.pvz_id}
+                      className={`journal-item status-${kind === 'close' ? 'warning' : 'danger'}`}
+                    >
+                      <div className="journal-main">
+                        <div className="journal-text">
+                          <span className="pvz-code">{c.pvz_id}</span>
+                          {names.has(c.pvz_id) && ` · ${names.get(c.pvz_id)}`}
+                        </div>
+                        <div className="journal-meta">{c.reason}</div>
+                      </div>
+                      <div className="journal-action d-flex align-items-center gap-2">
+                        <span
+                          className={`load-badge status-${kind === 'close' ? 'normal' : 'overloaded'}`}
+                        >
+                          Загрузка {formatPercent(c.load)}
+                        </span>
+                        <span className="load-badge status-unknown">
+                          Перекрытие {formatPercent(c.overlap * 100)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="workspace-body text-secondary">Список пуст.</p>
+              )}
+            </section>
+          );
+        })}
+    </>
   );
 }

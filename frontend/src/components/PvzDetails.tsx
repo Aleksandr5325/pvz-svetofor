@@ -21,9 +21,13 @@ export function PvzDetails({ pvz, onClose }: { pvz: Pvz; onClose: () => void }) 
       <p className="mt-3 mb-0">
         {!pvz.isOpen
           ? 'Пункт закрыт в выбранный час. Загрузка не показывается.'
-          : pvz.operations === null || pvz.capacity === null
-            ? 'Для расчёта недостаточно данных. Это не нулевая загрузка.'
-            : `${pvz.operations} операций ÷ ${pvz.capacity} операций/ч × 100 = ${formatLoad(pvz)}.`}
+          : pvz.loadPercent !== undefined
+            ? pvz.loadPercent === null
+              ? 'Для расчёта недостаточно данных. Это не нулевая загрузка.'
+              : `Загрузка за текущий час по данным сервера: ${formatLoad(pvz)}.`
+            : pvz.operations === null || pvz.capacity === null
+              ? 'Для расчёта недостаточно данных. Это не нулевая загрузка.'
+              : `${pvz.operations} операций ÷ ${pvz.capacity} операций/ч × 100 = ${formatLoad(pvz)}.`}
       </p>
       <p className="small text-secondary mt-2 mb-0">
         В расчёт входят операции приёмки, выдачи и возврата за выбранный час.

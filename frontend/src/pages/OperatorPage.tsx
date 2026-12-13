@@ -1,211 +1,127 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import type { OperationType, SubmitResult, User } from '../types';
-import { getPvzByRole } from '../services/pvzService';
-import { currentHourLoad, submitOperation } from '../services/operationService';
+import { useState, type FormEvent } from 'react';
+import type { User } from '../types';
+import { usePvz } from '../hooks/usePvz';
+import { errorMessage } from '../hooks/useApiQuery';
+import {
+  operationLabels,
+  recordOperation,
+  type OperationKind,
+} from '../services/monitorApi';
+import { RequestError } from '../components/RequestError';
 
-const typeLabels: Record<OperationType, string> = {
-  receipt: 'Приёмка',
-  issuance: 'Выдача',
-  return: 'Возврат',
+const outcomes = {
+  accepted: ['success', 'Операция принята'],
+  duplicate: ['warning', 'Дубль: операция уже зарегистрирована'],
+  rejected: ['danger', 'Операция отклонена'],
 };
 
-const today = new Date();
-const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-const defaultHour = String(today.getHours()).padStart(2, '0');
-
 export function OperatorPage({ user }: { user: User }) {
-  const pvzs = useMemo(() => getPvzByRole(user), [user]);
-  const [pvzId, setPvzId] = useState(pvzs[0]?.id ?? '');
-  const [type, setType] = useState<OperationType>('receipt');
+  const { items, loading, error: pointsError, reload } = usePvz();
+  const pointId = user.pvzIds[0];
+  const point = items.find((item) => item.id === pointId);
+  const [type, setType] = useState<OperationKind>('in');
   const [identifier, setIdentifier] = useState('');
-  const [date, setDate] = useState(defaultDate);
-  const [hour, setHour] = useState(defaultHour);
-  const [result, setResult] = useState<SubmitResult | null>(null);
-  const [liveLoad, setLiveLoad] = useState<number | null>(null);
+  const [result, setResult] = useState<Awaited<
+    ReturnType<typeof recordOperation>
+  > | null>(null);
+  const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setResult(null);
+    setError('');
     setPending(true);
     try {
-      const res = await submitOperation({
-        pvzId,
-        type,
-        identifier,
-        at: `${date}T${hour}`,
-      });
-      setResult(res);
-      if (res.ok) {
-        setLiveLoad(currentHourLoad(pvzId, date, Number(hour)));
-        setIdentifier('');
-      }
+      setResult(await recordOperation(identifier.trim(), type));
+    } catch (reason) {
+      setError(errorMessage(reason));
     } finally {
       setPending(false);
     }
   }
 
-  const selectedPvz = pvzs.find((p) => p.id === pvzId);
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (pointId && identifier.trim() && !pending) void submit();
+  }
 
   return (
-    <div>
+    <>
       <div className="page-head">
         <div>
           <h1>Регистрация операции</h1>
-          <p className="page-sub mb-0">Приёмка, выдача или возврат на вашем ПВЗ</p>
+          <p className="page-sub">ПВЗ и время события определяет сервер.</p>
         </div>
       </div>
+      {pointsError && <RequestError message={pointsError} retry={reload} />}
       <div className="row g-3 align-items-start">
-        <div className="col-12 col-lg-7">
-          <section className="panel-workspace" aria-label="Форма операции">
-            <div className="workspace-body">
-              <form onSubmit={onSubmit} noValidate>
-                <div className="op-form">
-                  <div>
-                    <label className="form-label" htmlFor="op-pvz">
-                      Мой ПВЗ
-                    </label>
-                    <select
-                      id="op-pvz"
-                      className="form-select"
-                      value={pvzId}
-                      onChange={(e) => setPvzId(e.target.value)}
-                    >
-                      {pvzs.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.id} · {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    {user.role === 'operator' && (
-                      <div className="small text-secondary mt-1">
-                        Доступны только ваши ПВЗ: {user.pvzIds.join(', ')}.
-                      </div>
-                    )}
-                  </div>
-                  <fieldset>
-                    <legend className="form-label">Тип операции</legend>
-                    <div className="segmented">
-                      {(Object.keys(typeLabels) as OperationType[]).map((t) => (
-                        <label key={t} className="segment">
-                          <input
-                            type="radio"
-                            name="op-type"
-                            value={t}
-                            checked={type === t}
-                            onChange={() => setType(t)}
-                          />
-                          <span>{typeLabels[t]}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <div>
-                    <label className="form-label" htmlFor="op-id">
-                      Идентификатор (номер заказа/посылки)
-                    </label>
-                    <input
-                      id="op-id"
-                      className="form-control"
-                      placeholder="Например, ORD-12345"
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                    />
-                  </div>
-                  <div className="row g-3">
-                    <div className="col-7">
-                      <label className="form-label" htmlFor="op-date">
-                        Дата
-                      </label>
-                      <input
-                        id="op-date"
-                        type="date"
-                        className="form-control"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                      />
-                    </div>
-                    <div className="col-5">
-                      <label className="form-label" htmlFor="op-hour">
-                        Час
-                      </label>
-                      <input
-                        id="op-hour"
-                        type="number"
-                        min={0}
-                        max={23}
-                        className="form-control"
-                        value={hour}
-                        onChange={(e) => setHour(e.target.value.padStart(2, '0'))}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <button
-                      className="btn btn-primary op-submit w-100"
-                      disabled={!pvzId || !identifier || pending}
-                    >
-                      {pending && <span className="spinner" aria-hidden="true" />}
-                      Отправить
-                    </button>
-                  </div>
-                </div>
-              </form>
+        <section className="col-lg-7">
+          <form className="panel-workspace workspace-body op-form" onSubmit={onSubmit}>
+            <div>
+              Мой ПВЗ: <strong>{pointId ?? 'не назначен'}</strong>
+              {point && ` · ${point.name}`}
+              {loading && ' · загружаем справочник…'}
             </div>
-          </section>
-        </div>
-        <div className="col-12 col-lg-5">
-          <section className="panel-inspector" aria-label="Итог операции">
-            <h2 className="mb-3">Итог операции</h2>
-            {selectedPvz && (
-              <p className="small text-secondary mb-3">
-                <span className="pvz-code">{selectedPvz.id}</span> · {selectedPvz.name}
-              </p>
-            )}
-            {result ? (
-              <ResultView result={result} />
-            ) : (
-              <p className="small text-secondary mb-0">
-                После отправки здесь появится результат и текущая загрузка ПВЗ за час.
-              </p>
-            )}
-            {result?.ok && pvzId && liveLoad !== null && (
-              <div className="live-load alert alert-success mt-3 inspector-enter">
-                Текущая загрузка ПВЗ за час:{' '}
-                <strong className="tabular">{liveLoad}%</strong>. Запись обновила дашборд
-                и отчёт.
+            <fieldset disabled={pending}>
+              <legend className="form-label">Тип операции</legend>
+              <div className="segmented">
+                {(Object.keys(operationLabels) as OperationKind[]).map((kind) => (
+                  <label key={kind} className="segment">
+                    <input
+                      type="radio"
+                      name="op-type"
+                      checked={kind === type}
+                      onChange={() => {
+                        setType(kind);
+                        setError('');
+                      }}
+                    />
+                    <span>{operationLabels[kind]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              Идентификатор операции
+              <input
+                className="form-control"
+                required
+                disabled={pending}
+                placeholder="Например, ORD-12345"
+                value={identifier}
+                onChange={(event) => {
+                  setIdentifier(event.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+            <button
+              className="btn btn-primary op-submit"
+              disabled={pending || !pointId || !identifier.trim()}
+            >
+              {pending ? 'Отправляем…' : 'Отправить'}
+            </button>
+          </form>
+        </section>
+        <section className="col-lg-5">
+          <div className="panel-inspector">
+            <h2>Итог операции</h2>
+            {error && <RequestError message={error} retry={() => void submit()} />}
+            {result && (
+              <div role="status" className={`alert alert-${outcomes[result.status][0]}`}>
+                {outcomes[result.status][1]}: {result.op_id}
+                {result.reason && <div>Причина: {result.reason}</div>}
               </div>
             )}
-            <p className="small text-secondary mt-4 mb-0">
-              Загрузка = операции за час ÷ пропускная способность. Повторный идентификатор
-              считается дублем и отклоняется.
-            </p>
-          </section>
-        </div>
+            {!result && !error && (
+              <p className="text-secondary">
+                После отправки здесь появится ответ сервера.
+              </p>
+            )}
+            <a href="#dashboard">Открыть дашборд</a>
+          </div>
+        </section>
       </div>
-      <footer className="ops-footnote">
-        Мок-сервис операций: запись добавляется в хранилище и видна в дашборде и отчёте.
-        Реальная интеграция с <code>POST /api/operations</code> ожидается после
-        согласования Go API.
-      </footer>
-    </div>
-  );
-}
-
-function ResultView({ result }: { result: SubmitResult }) {
-  return (
-    <div
-      className={
-        result.ok
-          ? 'alert alert-success inspector-enter'
-          : 'alert alert-danger inspector-enter'
-      }
-      role={result.ok ? 'status' : 'alert'}
-    >
-      {result.message}
-      {!result.ok && result.reason === 'duplicate' && (
-        <div className="small">Дубль: идентификатор уже зарегистрирован ранее.</div>
-      )}
-    </div>
+    </>
   );
 }
